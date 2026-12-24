@@ -170,14 +170,15 @@ def fetch_portal(op_item: str | None, handbook_dir: Path, headed: bool = False,
                     return row ? ([...row.cells].map(c => c.textContent.trim())
                                   .find(t => /^(Grade|Kinder|Pre)/i.test(t)) || '') : '';
                 }""", name)
-                if not f.locator("#lnkAKTVideos").count():
-                    print(f"  Parent: {name} ({grade}): no AKT videos")
-                    continue
+                has_videos = bool(f.locator("#lnkAKTVideos").count())
                 g = grades.setdefault(grade, {"handbook": None, "videos": []})
                 f = postback("#lnkCurrResources", "ChildInformation")
                 link = f.locator("a[id^=DG_Syllabus]", has_text=re.compile("handbook", re.I)).first
                 if link.count() and not g["handbook"]:
                     g["handbook"] = download(link, grade)
+                if not has_videos:  # Grade 3 and up: handbook only
+                    print(f"  Parent: {name} ({grade}): handbook {g['handbook']}, no AKT videos")
+                    continue
                 f = postback("#lnkAKTVideos", "ChildInformation")
                 f.wait_for_selector("a[id$=_ankVideo]")
                 if not g["videos"]:

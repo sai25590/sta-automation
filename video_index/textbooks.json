@@ -1,0 +1,17 @@
+{
+  "_note": "Each grade's textbook in the school's page-turning viewer. Found in the portal under Parent Access > Child Information > Textbook (or Resources > Textbooks for teachers). The page pictures are public at <base>/files/mobile/<n>.jpg. Update for a new school year.",
+  "kg": [
+    {"id": "kg", "title": "Kindergarten - Text Book", "short": "Textbook", "pages": 86,
+     "base": "https://www.catamilacademy.org/cta/CTA%20Text%20book/Kindergarten/Kindergarten_text_2026"}
+  ],
+  "g2": [
+    {"id": "g2", "title": "Grade 2 - TextBook - 2023", "short": "Textbook", "pages": 88,
+     "base": "https://www.catamilacademy.org/cta/CTA%20Text%20book/Grade%202/grade2_txt_2023"}
+  ],
+  "g3": [
+    {"id": "g3a", "title": "Grade 3 - Exercise & TextBook - Part 1", "short": "Part 1", "pages": 123,
+     "base": "https://www.catamilacademy.org/cta/CTA%20Text%20book/Grade%203/grade3_exe_text_2023_part1"},
+    {"id": "g3b", "title": "Grade 3 - Exercise & TextBook - Part 2", "short": "Part 2", "pages": 116,
+     "base": "https://www.catamilacademy.org/cta/CTA%20Text%20book/Grade%203/grade3_exe_text_2023_part2"}
+  ]
+}

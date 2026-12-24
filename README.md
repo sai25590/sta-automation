@@ -49,3 +49,37 @@ The handbooks and raw lists are cached in `data/`, which is not committed. Only 
 ### Needs
 
 [uv](https://docs.astral.sh/uv/), Microsoft Edge, and the 1Password CLI (`op`) with the app unlocked. These are needed only for `--refresh`.
+
+## Class prep site (`docs/prep/`)
+
+One screen per week for each grade (KG, Grade 2, Grade 3), so teachers don't have to dig through the
+handbook PDF:
+
+- **Teach**: the week's classwork as a checklist.
+- **Check**: last week's homework, which is due today.
+- **Assign**: this week's homework, with a *Copy message* button for parents.
+- **Videos**, **textbook pages** (from the school's online textbook) and the **original handbook pages**.
+
+You can step between weeks (arrow keys, ‹ › buttons or swiping), and search with `/` for a week, month,
+lesson, textbook page or any word.
+
+The handbook pages and Claude's lists are encrypted with a shared teacher passcode (AES-GCM, key from
+PBKDF2). The files on GitHub can't be read without it. Textbook images load from the school's own server.
+
+### Rebuild
+
+```bash
+STA_PASSCODE="the passcode" uv run video_index/prep_build.py --ai-weeks all
+git add docs/prep && git commit -m "Update prep site" && git push
+```
+
+- It reuses the handbooks and video lists cached by `video_index/build.py --refresh`.
+- `--grade "Grade 2"` builds one grade only. `--ai-weeks 11-15` asks Claude about those weeks only.
+- Claude (Opus 5.6) writes the summary and the classwork and homework lists, and indexes each textbook
+  the first time. Answers are cached in `data/claude_cache.json`, so a rebuild with the same handbooks
+  costs nothing. A new school year costs about $10–15.
+- The salt is kept between builds, so a device that remembers the passcode keeps working. Changing
+  the passcode means every teacher types the new one.
+- Textbooks are listed in `video_index/textbooks.json` (found under Parent Access > Child Information > Textbook).
+
+Claude API sign-in: `ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart`

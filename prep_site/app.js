@@ -63,9 +63,21 @@ function ranges(nums) {
   }
   return out.join(", ");
 }
-const tbUrl = (p, thumb) => `${G().textbook.base}/files/${thumb ? "thumb" : "mobile"}/${p}.jpg`;
-const tocOf = p => G().textbook?.toc.find(t => t.page === p);
-const printedOf = p => tocOf(p)?.printed || 0;
+// Textbook pages are keys "book:page" (a grade can have several books, e.g. Grade 3 Part 1 and Part 2).
+const bkey = (b, p) => `${b}:${p}`;
+const unkey = k => k.split(":").map(Number);
+const tbUrl = (k, thumb) => { const [b, p] = unkey(k); return `${G().books[b].base}/files/${thumb ? "thumb" : "mobile"}/${p}.jpg`; };
+const tocOf = k => { const [b, p] = unkey(k); return G().books[b]?.toc.find(t => t.page === p); };
+const printedOf = k => tocOf(k)?.printed || 0;
+const partOf = k => G().books.length > 1 ? G().books[unkey(k)[0]].short + " " : "";
+const pageLabel = k => `${partOf(k)}p. ${printedOf(k) || "–"}`;
+const tbKeys = w => w.tb.map(x => bkey(x.b, x.p));
+function pagesLabel(keys) {   // "p. 23–25" or "Part 1 p. 4, Part 2 p. 10"
+  const by = new Map();
+  keys.forEach(k => { const b = unkey(k)[0], n = printedOf(k); if (n) { if (!by.has(b)) by.set(b, []); by.get(b).push(n); } });
+  if (!by.size) return keys.length + " pages";
+  return [...by].map(([b, ns]) => `${G().books.length > 1 ? G().books[b].short + " " : ""}p. ${ranges(ns)}`).join(" · ");
+}
 function toast(msg) {
   const t = $("#toast"); t.textContent = msg; t.hidden = false;
   clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2200);
@@ -132,7 +144,7 @@ function render() {
   // At a glance
   const facts = [];
   if (w.lessons.length) facts.push(`<span class="fact">Lessons ${ranges(w.lessons)}</span>`);
-  if (w.tb.length) facts.push(`<button class="fact" data-open="book">Textbook ${w.printed.length ? "p. " + ranges(w.printed) : ranges(w.tb.map(printedOf).filter(Boolean)) ? "p. " + ranges(w.tb.map(printedOf).filter(Boolean)) : w.tb.length + " pages"}</button>`);
+  if (w.tb.length) facts.push(`<button class="fact" data-open="book">Textbook ${pagesLabel(tbKeys(w))}</button>`);
   if (w.videos.length) facts.push(`<span class="fact">${w.videos.length} video${w.videos.length > 1 ? "s" : ""}</span>`);
   facts.push(`<button class="fact" data-open="hb">Handbook p. ${ranges(w.hb)}</button>`);
   $("#glance").innerHTML = `<p>${esc(w.ai?.summary || "Everything for this week's class: the handbook pages, the textbook pages they mention and the conversation videos.")}</p>
@@ -167,11 +179,12 @@ function render() {
     : `<p class="muted">No conversation video this week.</p>`);
 
   // Textbook
-  const tb = g.textbook;
-  $("#bookCard").innerHTML = `<div class="hrow"><h2>Textbook pages</h2>${tb ? `<button class="btn small" data-open="bookall">Open textbook</button>` : ""}</div>` +
-    (!tb ? `<p class="muted">The textbook isn't linked for this grade yet.</p>`
-      : w.tb.length ? `<div class="thumbs">${w.tb.map(p => `<button class="thumb" data-book="${p}">
-            <img loading="lazy" src="${tbUrl(p, true)}" alt="Textbook page ${printedOf(p) || p}"><span>p. ${printedOf(p) || "–"} · ${esc((tocOf(p)?.title || "").split("(")[0])}</span></button>`).join("")}</div>`
+  const books = g.books || [], keys = tbKeys(w);
+  $("#bookCard").innerHTML = `<div class="hrow"><h2>Textbook pages</h2><span class="btns">${books.map((b, i) =>
+      `<button class="btn small" data-open="bookall" data-b="${i}">Open ${books.length > 1 ? esc(b.short) : "textbook"}</button>`).join("")}</span></div>` +
+    (!books.length ? `<p class="muted">The textbook isn't linked for this grade yet.</p>`
+      : keys.length ? `<div class="thumbs">${keys.map(k => `<button class="thumb" data-book="${k}">
+            <img loading="lazy" src="${tbUrl(k, true)}" alt="Textbook ${pageLabel(k)}"><span>${pageLabel(k)} · ${esc((tocOf(k)?.title || "").split("(")[0])}</span></button>`).join("")}</div>`
       : `<p class="muted">This week doesn't mention textbook pages.</p>`);
 
   // Handbook
@@ -236,9 +249,10 @@ async function showPage() {
   $("#vPrev").disabled = V.i === 0; $("#vNext").disabled = V.i === V.list.length - 1;
   if (V.kind === "book") {
     const t = tocOf(p);
-    $("#vTitle").textContent = `Textbook page ${t?.printed || "–"}`;
-    $("#vSub").textContent = [t?.title, t?.lessons?.length ? "Lesson " + t.lessons.join(", ") : "", `${V.i + 1} of ${V.list.length}`].filter(Boolean).join(" · ");
-    img.src = tbUrl(p); img.alt = `Textbook page ${t?.printed || p}`;
+    $("#vTitle").textContent = `Textbook ${pageLabel(p)}`;
+    $("#vSub").textContent = [t?.title, t?.lessons?.length ? "Lesson " + t.lessons.join(", ") : "",
+      t?.exercises?.length ? "Exercise " + t.exercises.join(", ") : "", `${V.i + 1} of ${V.list.length}`].filter(Boolean).join(" · ");
+    img.src = tbUrl(p); img.alt = `Textbook ${pageLabel(p)}`;
   } else {
     $("#vTitle").textContent = `Handbook page ${p}`;
     $("#vSub").textContent = `Week ${W().week} · ${V.i + 1} of ${V.list.length}`;
@@ -251,7 +265,12 @@ async function showPage() {
   $("#vThumbs .on")?.scrollIntoView({ inline: "center", block: "nearest" });
 }
 function step(d) { const i = V.i + d; if (i >= 0 && i < V.list.length) { V.i = i; V.zoom = false; showPage(); } }
-function wholeBook() { return Array.from({ length: G().textbook.pages }, (_, i) => i + 1); }
+function wholeBook(b = 0) { return Array.from({ length: G().books[b].pages }, (_, i) => bkey(b, i + 1)); }
+function findPrinted(n, prefer = 0) {   // file page key for printed page n, preferring the given book
+  const order = [prefer, ...G().books.map((_, i) => i).filter(i => i !== prefer)];
+  for (const b of order) { const t = G().books[b].toc.find(x => x.printed === n); if (t) return bkey(b, t.page); }
+  return null;
+}
 
 /* ---------------- search ---------------- */
 const WEEK_WORD = /^(?:w|we|wee|week|weeks|wk|வ|வா|வார|வாரம்)$/;
@@ -291,19 +310,17 @@ function search(raw) {
   }
   const weeks = g.weeks.filter(w => (q.week == null || w.week === q.week) &&
     (q.lesson == null || w.lessons.includes(q.lesson)) &&
-    (q.page == null || q.week != null || w.printed.includes(q.page) || w.tb.some(p => printedOf(p) === q.page)) &&
+    (q.page == null || q.week != null || w.printed.includes(q.page) || tbKeys(w).some(k => printedOf(k) === q.page)) &&
     q.words.every(x => weekHay(w).includes(x)));
   const onlyWeekish = q.week != null && q.page != null;   // a bare number: week N and page N
   weeks.slice(0, 8).forEach(w => out.push(weekResult(w, q.words)));
-  if (g.textbook) {
-    const pages = g.textbook.toc.filter(t =>
+  const pages = (g.books || []).flatMap((bk, b) => bk.toc.map(t => ({ ...t, k: bkey(b, t.page), b })).filter(t =>
       (q.page == null || t.printed === q.page) && (q.lesson == null || t.lessons.includes(q.lesson)) &&
       (q.week == null || onlyWeekish) && q.words.every(x => t.title.toLowerCase().includes(x)) &&
-      (q.page != null || q.lesson != null || q.words.length));
-    pages.slice(0, 6).forEach(t => out.push({ ic: `<img src="${tbUrl(t.page, true)}" alt="">`,
-      title: `Textbook page ${t.printed || "–"}`, sub: hl(t.title, q.words) + (t.lessons.length ? ` · Lesson ${t.lessons.join(", ")}` : ""),
-      act: () => openViewer("book", wholeBook(), t.page) }));
-  }
+      (q.page != null || q.lesson != null || q.words.length)));
+  pages.slice(0, 6).forEach(t => out.push({ ic: `<img src="${tbUrl(t.k, true)}" alt="">`,
+    title: `Textbook ${pageLabel(t.k)}`, sub: hl(t.title, q.words) + (t.lessons.length ? ` · Lesson ${t.lessons.join(", ")}` : ""),
+    act: () => openViewer("book", wholeBook(t.b), t.k) }));
   if (q.words.length && q.week == null) {
     const seen = new Set();
     g.weeks.forEach(w => w.videos.forEach(v => {
@@ -354,10 +371,13 @@ function bind() {
     const t = e.target.closest("[data-book],[data-hb],[data-open],#copyHw"); if (!t) return;
     const w = W();
     if (t.id === "copyHw") copyText(homeworkMessage());
-    else if (t.dataset.book) openViewer("book", w.tb, +t.dataset.book);
+    else if (t.dataset.book) openViewer("book", tbKeys(w), t.dataset.book);
     else if (t.dataset.hb) openViewer("hb", [...w.hb, ...w.hbExtras], +t.dataset.hb);
-    else if (t.dataset.open === "book") w.tb.length ? openViewer("book", w.tb, w.tb[0]) : openViewer("book", wholeBook(), 1);
-    else if (t.dataset.open === "bookall") openViewer("book", wholeBook(), w.tb[0] || 1);
+    else if (t.dataset.open === "book") openViewer("book", tbKeys(w), tbKeys(w)[0]);
+    else if (t.dataset.open === "bookall") {
+      const b = +t.dataset.b || 0, first = tbKeys(w).find(k => unkey(k)[0] === b);
+      openViewer("book", wholeBook(b), first || bkey(b, 1));
+    }
     else if (t.dataset.open === "hb") openViewer("hb", [...w.hb, ...w.hbExtras], w.hb[0]);
   });
 
@@ -374,14 +394,14 @@ function bind() {
   $("#vPrev").addEventListener("click", () => step(-1));
   $("#vNext").addEventListener("click", () => step(1));
   $("#vImg").addEventListener("click", () => { V.zoom = !V.zoom; $("#vStage").classList.toggle("zoom", V.zoom); });
-  $("#vThumbs").addEventListener("click", e => { const b = e.target.closest("button[data-q]"); if (b) { V.i = V.list.indexOf(+b.dataset.q); V.zoom = false; showPage(); } });
-  $("#vAll").addEventListener("click", () => { const p = V.list[V.i]; V.list = wholeBook(); V.i = p - 1; showPage(); });
+  $("#vThumbs").addEventListener("click", e => { const b = e.target.closest("button[data-q]"); if (b) { V.i = V.list.indexOf(V.kind === "book" ? b.dataset.q : +b.dataset.q); V.zoom = false; showPage(); } });
+  $("#vAll").addEventListener("click", () => { const k = V.list[V.i]; V.list = wholeBook(unkey(k)[0]); V.i = V.list.indexOf(k); showPage(); });
   $("#vJump").addEventListener("submit", e => {
     e.preventDefault();
-    const n = +$("#vJumpIn").value, t = G().textbook.toc.find(x => x.printed === n);
-    const page = t ? t.page : (n >= 1 && n <= G().textbook.pages ? n : null);
+    const n = +$("#vJumpIn").value, b = unkey(V.list[V.i])[0];
+    const page = findPrinted(n, b) || (n >= 1 && n <= G().books[b].pages ? bkey(b, n) : null);
     if (!page) return toast(`There's no page ${n}.`);
-    if (!V.list.includes(page)) V.list = wholeBook();
+    if (!V.list.includes(page)) V.list = wholeBook(unkey(page)[0]);
     V.i = V.list.indexOf(page); V.zoom = false; showPage(); $("#vJumpIn").blur();
   });
   let vx = 0;
@@ -451,9 +471,9 @@ async function open() {
   const ready = S.meta.grades.filter(g => g.ready), h = readHash();
   const gid = (h && ready.find(g => g.id === h.gid)?.id) || ready.find(g => g.id === store.get("prep:grade"))?.id || ready[0].id;
   await switchGrade(gid, h?.gid === gid && h.kind === "w" ? h.n : null);
-  if (h?.kind === "p" && G().textbook) {
-    const t = G().textbook.toc.find(x => x.printed === h.n);
-    if (t) openViewer("book", wholeBook(), t.page);
+  if (h?.kind === "p" && G().books?.length) {
+    const k = findPrinted(h.n);
+    if (k) openViewer("book", wholeBook(unkey(k)[0]), k);
   }
 }
 start().catch(err => { document.body.innerHTML = `<p style="padding:24px">The prep site couldn't load (${esc(err.message)}). Refresh to try again.</p>`; });

@@ -229,3 +229,4 @@ mark { background: var(--gold-soft); color: inherit; border-radius: 3px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::after { animation: none !important; transition: none !important; }
 }
+.hrow .btns { display: flex; gap: 8px; flex-wrap: wrap; }
