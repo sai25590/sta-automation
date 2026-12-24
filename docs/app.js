@@ -177,9 +177,10 @@ function render() {
 
   // Assign
   const nextW = g.weeks[S.wi + 1];
-  $("#assignCard").innerHTML = `<div class="hrow"><h2>Assign <span class="muted">homework for ${nextW?.date ? "next class, " + esc(nextW.date) : "next class"}</span></h2>
-      ${w.ai ? `<button class="btn small" id="copyHw">Copy message</button>` : ""}</div>` +
-    (w.ai ? itemsHtml(w.ai.homework, "", false) : noAi);
+  $("#assignCard").innerHTML = `<div class="hrow"><h2>Assign <span class="muted">${nextW ? `homework for ${nextW.date ? "next class, " + esc(nextW.date) : "next class"}` : "homework"}</span></h2>
+      ${w.ai?.homework.length ? `<button class="btn small" id="copyHw">Copy message</button>` : ""}</div>` +
+    (!w.ai ? noAi : w.ai.homework.length ? itemsHtml(w.ai.homework, "", false)
+      : `<p class="muted">No homework: ${nextW ? "nothing new this week" : "this is the last class of the year"}.</p>`);
 
   // Tests: the model question paper from two weeks before, and the make-up class after
   $("#testCards").innerHTML = tws.map((t, ti) => {

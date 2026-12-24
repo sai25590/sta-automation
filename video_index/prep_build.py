@@ -174,6 +174,17 @@ def week_pdf(pdf: Path, pages: list[int]) -> bytes:
     return buf.getvalue()
 
 
+def exam_words(x):
+    """The school calls the last test the final exam."""
+    if isinstance(x, str):
+        return re.sub(r"(?i)\bfinal (test|examination)\b", lambda m: "Final exam" if m.group(0)[0] == "F" else "final exam", x)
+    if isinstance(x, list):
+        return [exam_words(v) for v in x]
+    if isinstance(x, dict):
+        return {k: exam_words(v) for k, v in x.items()}
+    return x
+
+
 def load_books(gid: str) -> list[dict]:
     """The grade's textbooks with their page index, indexing a book with Claude the first time."""
     import requests
@@ -272,15 +283,23 @@ def build_grade(name: str, portal: dict, dates: dict, ai_weeks: set[int], key: b
         weeks.append({"week": week, **dates.get(week, {}),
                       "hb": [p + 1 for p in pages["section"]], "hbExtras": [p + 1 for p in pages["extras"]],
                       "videos": vids, "lessons": lessons, "printed": printed, "exercises": exercises,
-                      "tb": tb, "ai": res and {k: res[k] for k in ("summary", "classwork", "homework")}})
+                      "tb": tb, "ai": res and exam_words({k: res[k] for k in ("summary", "classwork", "homework")})})
         print(f"  {name} week {week:>2}: {'lists' if res else 'no lists'}, {len(tb)} textbook pages, "
               f"{len(vids)} videos   [{ai.usage_line()}]")
 
     tests = test_schedule(name, texts, dates, g.get("papers", []))
     final = next((t for t in tests if t.get("final")), None)
     if final and dates:   # a handbook week after the last class that only holds the final exam has no class
-        dropped = [w["week"] for w in weeks if w["week"] > max(dates) and w["week"] > final["week"]]
-        weeks = [w for w in weeks if w["week"] not in dropped]
+        dropped = [w for w in weeks if w["week"] > max(dates) and w["week"] > final["week"]]
+        weeks = [w for w in weeks if w not in dropped]
+        exam = next((w for w in weeks if w["week"] == final["week"]), None)
+        if exam and dropped:   # the exam day: the handbook's exam page joins it, and there's nothing new to teach
+            exam["hbExtras"] = sorted(set(exam["hbExtras"]) | {p for w in dropped for p in w["hb"] + w["hbExtras"]})
+            exam["ai"] = {"summary": "Final exam today. This is the last class of the year.",
+                          "classwork": [{"title": "Final exam", "details": "Students take the final exam in class.",
+                                         "tamil": "இறுதித் தேர்வு"}],
+                          "homework": []}
+        dropped = [w["week"] for w in dropped]
         if dropped:
             print(f"  {name}: final exam on week {final['week']} (the last class); "
                   f"left out handbook week {', '.join(map(str, dropped))}, which has no class")
