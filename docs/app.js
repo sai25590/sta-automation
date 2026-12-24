@@ -178,7 +178,7 @@ function render() {
   // Assign
   const nextW = g.weeks[S.wi + 1];
   $("#assignCard").innerHTML = `<div class="hrow"><h2>Assign <span class="muted">${nextW ? `homework for ${nextW.date ? "next class, " + esc(nextW.date) : "next class"}` : "homework"}</span></h2>
-      ${w.ai?.homework.length ? `<button class="btn small" id="copyHw">Copy message</button>` : ""}</div>` +
+      ${w.ai?.homework.length ? `<span class="btns">${CAN_SHARE ? `<button class="btn small primary" id="shareHw">${SHARE_ICON}Share</button>` : ""}<button class="btn small" id="copyHw">Copy${CAN_SHARE ? "" : " message"}</button></span>` : ""}</div>` +
     (!w.ai ? noAi : w.ai.homework.length ? itemsHtml(w.ai.homework, "", false)
       : `<p class="muted">No homework: ${nextW ? "nothing new this week" : "this is the last class of the year"}.</p>`);
 
@@ -252,6 +252,13 @@ function homeworkMessage() {
   const vids = w.videos.filter(v => v.url);
   if (vids.length) lines.push("", "Video:", ...vids.map(v => `${v.title}: ${v.url}`));
   return lines.join("\n");
+}
+// On phones, Share opens the system share sheet (WhatsApp, Messages...) with the homework message.
+const CAN_SHARE = !!navigator.share && matchMedia("(pointer: coarse)").matches;
+const SHARE_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>`;
+async function shareText(text) {
+  try { await navigator.share({ text }); }
+  catch (e) { if (e.name !== "AbortError") copyText(text); }   // cancelled: nothing to do
 }
 async function copyText(text) {
   try { await navigator.clipboard.writeText(text); }
@@ -405,14 +412,15 @@ function bind() {
     const bar = card.querySelector(".progress span"); if (bar) bar.style.width = 100 * boxes.filter(b => b.checked).length / boxes.length + "%";
   });
   $("#main").addEventListener("click", e => {
-    const t = e.target.closest("[data-book],[data-hb],[data-paper],[data-open],#copyHw"); if (!t) return;
+    const t = e.target.closest("[data-book],[data-hb],[data-paper],[data-open],#copyHw,#shareHw"); if (!t) return;
     const w = W();
     if (t.dataset.t != null) {   // a test's paper
       V.test = testsFor(w)[+t.dataset.t]; const tp = V.test?.paper;
       if (t.dataset.paper) return openViewer("paper", tp.pages, t.dataset.paper);
       return tp ? openViewer("paper", tp.pages, tp.pages[0]) : $("#testCards").scrollIntoView({ behavior: "smooth" });
     }
-    if (t.id === "copyHw") copyText(homeworkMessage());
+    if (t.id === "shareHw") shareText(homeworkMessage());
+    else if (t.id === "copyHw") copyText(homeworkMessage());
     else if (t.dataset.book) openViewer("book", tbKeys(w), t.dataset.book);
     else if (t.dataset.hb) openViewer("hb", [...w.hb, ...w.hbExtras], +t.dataset.hb);
     else if (t.dataset.open === "book") openViewer("book", tbKeys(w), tbKeys(w)[0]);
