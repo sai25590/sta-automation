@@ -106,7 +106,7 @@
 
   <details id="all"><summary></summary><ul class="all"></ul></details>
 
-  <footer>Updated __UPDATED__. <b>Online</b> and <b>Test</b> follow the school calendar. Links open the school's videos on Vimeo.
+  <footer>Updated __UPDATED__. <b>Online</b> follows the school calendar; <b>Test</b> and <b>Final exam</b> follow each grade's handbook. Links open the school's videos on Vimeo.
     "Not found" means the handbook names a video that isn't in the portal's list.</footer>
 </main>
 
@@ -126,18 +126,20 @@ let current = GRADES.find(g => location.hash.slice(1) === slug(g)) || GRADES[GRA
 const WEEK_WORD = /^(?:w|we|wee|week|weeks|wk|வ|வா|வார|வாரம்)$/;
 function parseQuery(raw) {
   const toks = raw.trim().toLowerCase().replace(/#/g, " ").split(/\s+/).filter(Boolean);
-  let week = null;
+  let week = null, test = null;
   const words = [];
   for (let i = 0; i < toks.length; i++) {
     const t = toks[i];
     const glued = t.match(/^(?:weeks?|wk|w|வாரம்)(\d{1,2})$/);
     if (week === null && glued) { week = +glued[1]; continue; }
     if (week === null && WEEK_WORD.test(t) && /^\d{1,2}$/.test(toks[i + 1] || "")) { week = +toks[++i]; continue; }
+    if (test === null && /^(?:test|tests|தேர்வு)$/.test(t) && /^\d$/.test(toks[i + 1] || "")) { test = +toks[++i]; continue; }
+    if (test === null && /^test(\d)$/.test(t)) { test = +t.slice(4); continue; }
     if (WEEK_WORD.test(t)) continue;                               // half-typed "week"
     if (week === null && /^\d{1,2}$/.test(t) && toks.length === 1) { week = +t; continue; }
     words.push(t);
   }
-  return {week, words, active: week !== null || words.length > 0};
+  return {week, test, words, active: week !== null || test !== null || words.length > 0};
 }
 
 function hl(text, words) {
@@ -153,8 +155,9 @@ function render() {
   let shown = 0;
   const next = nextWeek(current);
   for (const w of current.weeks) {
-    const hay = ((w.date || "") + (w.online ? " online" : "") + (w.test ? " test" : "") + " " + w.refs.map(r => r.ref + " " + (r.video ? r.video.title.replace(/^[^-]+-/, "") : "")).join(" ")).toLowerCase();
-    const ok = (q.week === null || w.week === q.week) && q.words.every(t => hay.includes(t));
+    const hay = ((w.date || "") + (w.online ? " online" : "") + (w.test ? " " + w.test.toLowerCase() + (w.test === "Final exam" ? " test" : "") : "") + " " + w.refs.map(r => r.ref + " " + (r.video ? r.video.title.replace(/^[^-]+-/, "") : "")).join(" ")).toLowerCase();
+    const ok = (q.week === null || w.week === q.week) && (q.test === null || w.test === "Test " + q.test) &&
+      q.words.every(t => hay.includes(t));
     if (!ok) continue;
     shown++;
     const body = document.createElement("tbody");
@@ -162,7 +165,7 @@ function render() {
     const rows = w.refs.length ? w.refs : [null];
     body.innerHTML = rows.map((r, i) => `<tr>
       <td class="wk">${i === 0 ? w.week + (w.date ? `<time datetime="${w.iso}">${hl(w.date, q.words)}</time>` : "")
-                               + (w.online || w.test ? `<div class="tags">${w.online ? `<span class="tag online">${hl("Online", q.words)}</span>` : ""}${w.test ? `<span class="tag test">${hl("Test", q.words)}</span>` : ""}</div>` : "")
+                               + (w.online || w.test ? `<div class="tags">${w.online ? `<span class="tag online">${hl("Online", q.words)}</span>` : ""}${w.test ? `<span class="tag test">${hl(w.test, q.words)}</span>` : ""}</div>` : "")
                                + (w === next ? `<span class="badge">Next class</span>` : "") : ""}</td>
       ${r ? `<td class="ref">${hl(r.ref, q.words)}</td><td class="vid">${r.video
             ? `<a href="${esc(r.video.url)}" target="_blank" rel="noopener">${hl(r.video.title, q.words)}</a>`

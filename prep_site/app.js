@@ -236,8 +236,8 @@ function go(i) {
 }
 
 async function switchGrade(gid, weekNo) {
+  const g = await loadGrade(gid);   // load first: the page keeps showing the current grade meanwhile
   S.gid = gid; store.set("prep:grade", gid);
-  const g = await loadGrade(gid);
   let i = weekNo ? g.weeks.findIndex(w => w.week === weekNo) : -1;
   if (i < 0) i = nextIdx(g);
   if (i < 0) i = g.weeks.length - 1;
@@ -478,7 +478,7 @@ function bind() {
   window.addEventListener("hashchange", () => {
     const h = readHash(); if (!h || !S.meta.grades.find(g => g.id === h.gid && g.ready)) return;
     if (h.gid !== S.gid) switchGrade(h.gid, h.kind === "w" ? h.n : null);
-    else if (h.kind === "w") go(G().weeks.findIndex(w => w.week === h.n));
+    else if (h.kind === "w" && G()) go(G().weeks.findIndex(w => w.week === h.n));
   });
 }
 

@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import ai  # noqa: E402
 import crypto  # noqa: E402
 import handbook as hb  # noqa: E402
+import schedule  # noqa: E402
 import textbook as tbk  # noqa: E402
 from build import (DATA_DIR, HANDBOOK_DIR, PORTAL_CACHE, ROOT, class_dates,  # noqa: E402
                    grade_order, short_name)
@@ -71,7 +72,6 @@ def render_pages(pdf: Path, pages: set[int], key: bytes, out_dir: Path, width: i
 
 
 PAPERS_DIR = DATA_DIR / "papers"   # model question papers, as downloaded by fetch.py
-TEST_RE = re.compile(r"(?i)\btest\s*-?\s*(\d)\b")
 PROJECT_RE = re.compile(r"(?i)\bproject\s*-?\s*(\d)\b")
 
 
@@ -115,12 +115,8 @@ def publish_paper(pdf: Path, width: int = 1100) -> dict:
 def test_schedule(name: str, texts: dict[int, str], dates: dict, papers: list[str]) -> list[dict]:
     """Each monthly test: its number, week, kind and model paper. Test N is on the calendar's test day
     at or after the handbook's last mention of it (week 4N on the 2026-27 calendar)."""
-    import re
-
-    mentions: dict[int, set[int]] = {}
-    for week, text in texts.items():
-        for m in TEST_RE.finditer(text):
-            mentions.setdefault(int(m.group(1)), set()).add(week)
+    monthly = schedule.monthly_tests(texts, dates)
+    mentions = {n: t["mentions"] for n, t in monthly.items()}
     by_n = {int(m.group(1)): f for f in papers if (m := re.search(r"Test\s*-?\s*(\d+)", f, re.I))}
     test_days = sorted(w for w, d in dates.items() if d.get("test"))
     projects: dict[int, set[int]] = {}
@@ -129,8 +125,7 @@ def test_schedule(name: str, texts: dict[int, str], dates: dict, papers: list[st
             projects.setdefault(int(m.group(1)), set()).add(week)
     out = []
     for n in sorted(set(mentions) | set(by_n)):
-        week = 4 * n if (4 * n in test_days or not test_days) else \
-            next((w for w in test_days if w >= max(mentions.get(n, {0}))), 4 * n)
+        week = monthly[n]["week"] if n in monthly else 4 * n
         t = {"n": n, "week": week, "project": None, "title": "", "written": None, "oral": None,
              "total": None, "paper": None}
         if n in by_n and (PAPERS_DIR / by_n[n]).exists():
@@ -140,16 +135,9 @@ def test_schedule(name: str, texts: dict[int, str], dates: dict, papers: list[st
         near = {w for w in mentions.get(n, set()) | projects.get(t["project"], set()) if week - 6 <= w <= week}
         t["from"] = min([week - 2, *near])
         out.append(t)
-    # The final test: the handbook's last week says "Final Test" / இறுதித் தேர்வு, and asks for its
-    # model paper from about three weeks before.
-    # Every grade, KG included, ends with one. Only the last weeks count: earlier weeks can mention
-    # what "the final test paper" will (not) ask.
-    final_re = re.compile(r"(?i)final\s*(test|exam)|final model paper|இறுதித்\s*\S?\s*\S*தர்வு|இறுதித்\S*தர்வு")
-    fweeks = sorted(w for w, x in texts.items() if w > max(texts) - 4 and final_re.search(x))
-    if fweeks:
-        # The handbook puts it one week after the calendar's last class: then it's on that last class.
-        last_class = max(dates) if dates else max(fweeks)
-        t = {"n": len(out) + 1, "final": True, "week": min(max(fweeks), last_class), "from": min(fweeks), "project": None,
+    fe = schedule.final_exam(texts, dates)
+    if fe:
+        t = {"n": len(out) + 1, "final": True, "week": fe["week"], "from": min(fe["mentions"]), "project": None,
              "title": "", "written": None, "oral": None, "total": None, "paper": None}
         fpaper = next((f for f in papers if re.search(r"final", f, re.I) and (PAPERS_DIR / f).exists()), None)
         if fpaper:

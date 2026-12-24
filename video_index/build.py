@@ -76,8 +76,17 @@ def class_dates() -> dict[int, dict]:
 
 
 def build_grade(name: str, handbook: Path, videos: list[dict], dates: dict[int, dict]) -> dict:
+    import schedule
+
     weeks, used, missing = [], {}, []
-    for week, text in sorted(hb.week_texts(handbook).items()):
+    texts = hb.week_texts(handbook)
+    # The grade's own tests (Grade 2 and up) and final exam (every grade), not the calendar's school-wide test days
+    labels = {t["week"]: f"Test {n}" for n, t in schedule.monthly_tests(texts, dates).items()}
+    if fe := schedule.final_exam(texts, dates):
+        labels[fe["week"]] = "Final exam"
+    for week, text in sorted(texts.items()):
+        if dates and week > max(dates) and not hb.video_refs(text):
+            continue   # a handbook week after the last class, with no video: there's no class for it
         rows = []
         for r in hb.video_refs(text):
             v = hb.match_video(r, videos)
@@ -87,7 +96,7 @@ def build_grade(name: str, handbook: Path, videos: list[dict], dates: dict[int, 
                 missing.append((week, r["ref"]))
             rows.append({"ref": r["ref"],
                          "video": {"title": v["title"], "url": hb.vimeo_link(v["url"])} if v else None})
-        weeks.append({"week": week, **dates.get(week, {}), "refs": rows})
+        weeks.append({"week": week, **dates.get(week, {}), "test": labels.get(week), "refs": rows})
 
     def key(v):
         t = hb.parse_title(v["title"]) or {"theme": v["title"], "session": 0, "segment": 0}
