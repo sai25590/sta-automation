@@ -230,3 +230,8 @@ mark { background: var(--gold-soft); color: inherit; border-radius: 3px; }
   *, *::after { animation: none !important; transition: none !important; }
 }
 .hrow .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.qlinks { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-top: 10px; }
+.qlinks a { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; text-decoration: none; color: inherit; }
+.qlinks a:hover { border-color: var(--gold); }
+.qlinks b { font-weight: 600; } .qlinks b::after { content: " ↗"; color: var(--muted); font-weight: 400; }
+.qlinks small { color: var(--muted); font-size: 13px; line-height: 1.3; }
