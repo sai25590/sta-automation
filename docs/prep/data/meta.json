@@ -1,0 +1,26 @@
+{
+ "salt": "yk5w8QUPI7ALQfUt/oAPgg==",
+ "iterations": 250000,
+ "check": "uCm7mkbmCzwKXLLDfjsI86ZC+Ce09wYnFOuXHbjZ4BiYMQNHaJDo",
+ "updated": "23 Dec 2026",
+ "grades": [
+  {
+   "id": "kg",
+   "name": "Kindergarten",
+   "short": "KG",
+   "ready": true
+  },
+  {
+   "id": "g2",
+   "name": "Grade 2",
+   "short": "Grade 2",
+   "ready": true
+  },
+  {
+   "id": "g3",
+   "name": "Grade 3",
+   "short": "Grade 3",
+   "ready": true
+  }
+ ]
+}
