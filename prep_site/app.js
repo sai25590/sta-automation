@@ -128,7 +128,7 @@ function render() {
   const g = G(), w = W(), nx = nextIdx(g), prev = g.weeks[S.wi - 1];
   setHash();
   renderGrades(); renderStrip();
-  document.title = `Week ${w.week} · ${g.short} · Tamil class prep`;
+  document.title = `Week ${w.week} · ${g.short} · Class prep · Seattle Tamil Academy`;
 
   $("#wkTitle").textContent = `Week ${w.week}`;
   $("#wkDate").textContent = longDate(w.iso);
@@ -466,8 +466,12 @@ async function start() {
     btn.disabled = false; btn.textContent = "Unlock";
   });
 }
+function trackTopHeight() {   // the week strip sticks just under the top bar, whatever its height
+  const top = $("header.top"), set = () => document.documentElement.style.setProperty("--toph", top.offsetHeight + "px");
+  set(); new ResizeObserver(set).observe(top);
+}
 async function open() {
-  $("#app").hidden = false; bind();
+  $("#app").hidden = false; bind(); trackTopHeight();
   const ready = S.meta.grades.filter(g => g.ready), h = readHash();
   const gid = (h && ready.find(g => g.id === h.gid)?.id) || ready.find(g => g.id === store.get("prep:grade"))?.id || ready[0].id;
   await switchGrade(gid, h?.gid === gid && h.kind === "w" ? h.n : null);

@@ -50,7 +50,9 @@ kbd { font: 12px/1 system-ui; padding: 3px 6px; border: 1px solid currentColor; 
 /* ---------- top ---------- */
 .top { position: sticky; top: 0; z-index: 20; background: var(--teal); color: var(--teal-ink);
        display: flex; align-items: center; gap: 16px; padding: 10px max(16px, calc(50% - 620px)); }
-.brand { display: flex; flex-direction: column; line-height: 1.1; }
+.brand { display: flex; flex-direction: column; line-height: 1.15; }
+.brand .name { display: flex; align-items: baseline; gap: 8px; }
+.brand .org { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; opacity: .8; }
 .brand b { font-size: 20px; }
 .brand .ta { font-size: 13px; color: var(--gold); }
 .grades { display: flex; gap: 4px; background: #ffffff1a; padding: 4px; border-radius: 999px; }
@@ -69,7 +71,7 @@ kbd { font: 12px/1 system-ui; padding: 3px 6px; border: 1px solid currentColor; 
 svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 
 /* ---------- week strip ---------- */
-.strip { position: sticky; top: 64px; z-index: 19; background: var(--teal); display: flex; gap: 6px;
+.strip { position: sticky; top: var(--toph, 64px); z-index: 19; background: var(--teal); display: flex; gap: 6px;
          overflow-x: auto; scroll-snap-type: x proximity; padding: 0 max(16px, calc(50% - 620px)) 12px;
          scrollbar-width: thin; }
 .chip { flex: none; scroll-snap-align: center; display: grid; justify-items: center; gap: 0; width: 58px;
@@ -204,10 +206,13 @@ mark { background: var(--gold-soft); color: inherit; border-radius: 3px; }
 
 /* ---------- small screens ---------- */
 @media (max-width: 1080px) {
-  .searchbtn { min-width: 0; } .searchbtn span, .searchbtn kbd { display: none; }
+  .searchbtn { min-width: 0; } .searchbtn span, .searchbtn kbd, .brand .ta { display: none; }
 }
 @media (max-width: 900px) {
   .grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .toplinks { display: none; }   /* the Quick links card at the bottom has them */
 }
 @media (max-width: 700px) {
   html { scroll-padding-top: 120px; }
@@ -216,7 +221,10 @@ mark { background: var(--gold-soft); color: inherit; border-radius: 3px; }
   .searchbtn, .toplinks { display: none; }
   .grades { margin-left: auto; }
   .grades button { padding: 6px 12px; }
-  .strip { top: 56px; padding: 0 12px 10px; }
+  .strip { padding: 0 12px 10px; }
+  .brand .org { font-size: 10px; letter-spacing: .02em; text-transform: none; }
+  .brand b { font-size: 18px; }
+  .grades button { padding: 6px 10px; }
   main { padding: 16px 12px 110px; }
   .weekhead .nav { display: none; }
   .date { font-size: 17px; }
@@ -246,3 +254,4 @@ mark { background: var(--gold-soft); color: inherit; border-radius: 3px; }
 .qlinks .i { grid-row: span 2; font-size: 22px; line-height: 1; }
 .qlinks b { font-weight: 600; }
 .qlinks small { color: color-mix(in srgb, var(--teal-ink) 75%, transparent); font-size: 13px; line-height: 1.3; }
+.lockcard .h1ta { display: block; margin-top: 6px; font-size: 16px; font-weight: 500; color: var(--muted); }
