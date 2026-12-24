@@ -4,7 +4,7 @@
 # dependencies = ["playwright", "pypdf", "pdfplumber", "requests"]
 # ///
 """
-build.py - Build the "Handbook week -> conversation video" page (docs/index.html).
+build.py - Build the "Handbook week -> conversation video" page (docs/videos/index.html).
 
 The student handbook names each week's video like "Video: Theme-Animals Session-3 Segment-1",
 but the portal titles it "Grade2-Animals-Session 3-Vanakkam (Segment 1)". This matches every
@@ -31,7 +31,7 @@ HANDBOOK_DIR = DATA_DIR / "handbooks"
 PORTAL_CACHE = DATA_DIR / "portal.json"
 CALENDAR_DIR = DATA_DIR / "calendar"
 TEMPLATE = Path(__file__).parent / "template.html"
-DEFAULT_OUT = ROOT / "docs" / "index.html"
+DEFAULT_OUT = ROOT / "docs" / "videos" / "index.html"
 
 
 def grade_order(name: str) -> tuple:

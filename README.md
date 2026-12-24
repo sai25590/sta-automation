@@ -6,18 +6,18 @@ Automation that is helpful for Seattle Tamil Academy teachers, parents and stude
 The student handbook names each week's conversation video like
 `Video: Theme-Animals Session-3 Segment-1`, but the portal calls it
 `Grade2-Animals-Session 3-Vanakkam (Segment 1)`. This builds one page,
-[`docs/index.html`](docs/index.html), that shows the correct Vimeo link for every
+[`docs/videos/index.html`](docs/videos/index.html), that shows the correct Vimeo link for every
 handbook reference, by grade and week, with each week's class date. The page is searchable by
 week number, month, theme or video title.
 
-GitHub Pages publishes it from the `docs/` folder.
+GitHub Pages publishes the `docs/` folder: the class prep site is the main page, and this video page is at `/videos/`.
 
 ### Rebuild
 
 ```bash
 uv run video_index/build.py                                   # rebuild from the cached portal data
 uv run video_index/build.py --refresh --op-item "ITEM NAME"   # read the portal again
-git add docs && git commit -m "Update video page" && git push
+git add docs/videos && git commit -m "Update video page" && git push
 ```
 
 Use `--refresh` at the start of a school year or when new videos are added.
@@ -50,7 +50,7 @@ The handbooks and raw lists are cached in `data/`, which is not committed. Only 
 
 [uv](https://docs.astral.sh/uv/), Microsoft Edge, and the 1Password CLI (`op`) with the app unlocked. These are needed only for `--refresh`.
 
-## Class prep site (`docs/prep/`)
+## Class prep site (the main page, `docs/`)
 
 One screen per week for each grade (KG, Grade 2, Grade 3), so teachers don't have to dig through the
 handbook PDF:
@@ -70,7 +70,7 @@ PBKDF2). The files on GitHub can't be read without it. Textbook images load from
 
 ```bash
 STA_PASSCODE="the passcode" uv run video_index/prep_build.py --ai-weeks all
-git add docs/prep && git commit -m "Update prep site" && git push
+git add docs && git commit -m "Update prep site" && git push
 ```
 
 - It reuses the handbooks and video lists cached by `video_index/build.py --refresh`.
@@ -80,6 +80,7 @@ git add docs/prep && git commit -m "Update prep site" && git push
   costs nothing. A new school year costs about $10–15.
 - The salt is kept between builds, so a device that remembers the passcode keeps working. Changing
   the passcode means every teacher types the new one.
+- `docs/prep/` only redirects old links to the main page.
 - Textbooks are listed in `video_index/textbooks.json` (found under Parent Access > Child Information > Textbook).
 
 Claude API sign-in: `ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart`

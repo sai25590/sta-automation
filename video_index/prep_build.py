@@ -4,7 +4,7 @@
 # dependencies = ["pypdf", "pypdfium2", "pillow", "pdfplumber", "requests", "cryptography", "anthropic"]
 # ///
 """
-prep_build.py - Build the teachers' class-prep site (docs/prep/).
+prep_build.py - Build the teachers' class-prep site (docs/, the main page).
 
 For each grade and week it gathers the handbook pages, the textbook pages they refer to, the
 conversation videos and the class date, and asks Claude for clean classwork and homework lists.
@@ -33,7 +33,7 @@ from build import (DATA_DIR, HANDBOOK_DIR, PORTAL_CACHE, ROOT, class_dates,  # n
                    grade_order, short_name)
 
 SITE_SRC = ROOT / "prep_site"
-OUT = ROOT / "docs" / "prep"
+OUT = ROOT / "docs"
 TEXTBOOK_DIR = DATA_DIR / "textbook"     # {book-id}.json: {"base", "title", "pages", "index": [...]}, {book-id}/n.jpg
 CLAUDE_CACHE = DATA_DIR / "claude_cache.json"
 BOOKS_FILE = Path(__file__).parent / "textbooks.json"
