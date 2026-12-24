@@ -145,7 +145,9 @@ def test_schedule(name: str, texts: dict[int, str], dates: dict, papers: list[st
     final_re = re.compile(r"(?i)final\s*test|இறுதித்\s*\S?\s*\S*தர்வு|இறுதித்\S*தர்வு")
     fweeks = sorted(w for w, x in texts.items() if final_re.search(x))
     if fweeks and out:   # only grades with monthly tests (Grade 2 and up) have a final test
-        t = {"n": len(out) + 1, "final": True, "week": max(fweeks), "from": min(fweeks), "project": None,
+        # The handbook puts it one week after the calendar's last class: then it's on that last class.
+        last_class = max(dates) if dates else max(fweeks)
+        t = {"n": len(out) + 1, "final": True, "week": min(max(fweeks), last_class), "from": min(fweeks), "project": None,
              "title": "", "written": None, "oral": None, "total": None, "paper": None}
         fpaper = next((f for f in papers if re.search(r"final", f, re.I) and (PAPERS_DIR / f).exists()), None)
         if fpaper:
@@ -275,6 +277,13 @@ def build_grade(name: str, portal: dict, dates: dict, ai_weeks: set[int], key: b
               f"{len(vids)} videos   [{ai.usage_line()}]")
 
     tests = test_schedule(name, texts, dates, g.get("papers", []))
+    final = next((t for t in tests if t.get("final")), None)
+    if final and dates:   # a handbook week after the last class that only holds the final exam has no class
+        dropped = [w["week"] for w in weeks if w["week"] > max(dates) and w["week"] > final["week"]]
+        weeks = [w for w in weeks if w["week"] not in dropped]
+        if dropped:
+            print(f"  {name}: final exam on week {final['week']} (the last class); "
+                  f"left out handbook week {', '.join(map(str, dropped))}, which has no class")
     for w in weeks:   # the calendar's test flag is for the school; a grade's own tests come from its handbook
         w["test"] = next(({"n": t["n"], "project": t["project"], "final": t.get("final", False)}
                           for t in tests if t["week"] == w["week"]), None)
