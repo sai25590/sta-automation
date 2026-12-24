@@ -103,3 +103,47 @@ def vimeo_link(player_url: str) -> str:
     vid = u.path.rstrip("/").rsplit("/", 1)[-1]
     h = parse_qs(u.query).get("h", [""])[0]
     return f"https://vimeo.com/{vid}/{h}" if h else f"https://vimeo.com/{vid}"
+
+
+def extra_pages(lines: list[list[str]], week: int, exclude: set[int]) -> list[int]:
+    """Pages outside the weekly sections that belong to `week`: homework printouts
+    ("வாரம் 15:"), video songs ("(வாரம் 4)") and the picture pages at the back
+    ("வாரம்" / "12"). A contents page that lists many weeks is skipped."""
+    found = []
+    for i, ls in enumerate(lines):
+        if i in exclude:
+            continue
+        printout = pics = False
+        parens = set()
+        for j, l in enumerate(ls):
+            if (m := re.fullmatch(WEEK_WORD + r"\s*(\d{1,2})\s*:", l)) and int(m.group(1)) == week:
+                printout = True
+            for n in re.findall(r"\(" + WEEK_WORD + r"\s*(\d{1,2})\)", l):
+                parens.add(int(n))
+            if re.fullmatch(WEEK_WORD, l) and j + 1 < len(ls) and ls[j + 1] == str(week):
+                pics = True
+        if printout or pics or parens == {week}:
+            found.append(i)
+    return found
+
+
+def all_week_pages(handbook: Path) -> dict[int, dict]:
+    """week -> {"section": [0-based pages], "extras": [pages elsewhere for that week]}."""
+    from pypdf import PdfReader
+
+    lines = page_lines(PdfReader(handbook))
+    starts = week_starts(lines)
+    ordered = sorted(starts.values())
+    out = {}
+    for week, (first, _) in starts.items():
+        later = sorted(v for v in starts.values() if v > starts[week])
+        if later:
+            nxt_page, nxt_line = later[0]
+            last = nxt_page if nxt_line > 2 else nxt_page - 1  # next week starts lower on that page
+        else:
+            last = min(first + 3, len(lines) - 1)
+        section = list(range(first, max(first, last) + 1))
+        in_sections = set(range(ordered[0][0], ordered[-1][0] + 1)) | set(section)
+        extras = [i for i in extra_pages(lines, week, in_sections) if i not in section]
+        out[week] = {"section": section, "extras": extras}
+    return out

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Tamil class prep</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Madurai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b4f4a'/%3E%3Ctext x='16' y='23' font-size='18' text-anchor='middle' fill='%23f2a516' font-family='sans-serif' font-weight='700'%3Eஅ%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<!-- Passcode -->
+<section id="lock" hidden>
+  <form id="lockForm" class="lockcard">
+    <p class="ta">வகுப்புத் தயாரிப்பு</p>
+    <h1>Tamil class prep</h1>
+    <p class="muted">For Seattle Tamil Academy teachers. Enter the teachers' passcode.</p>
+    <label for="pass" class="sr">Passcode</label>
+    <input id="pass" type="password" autocomplete="current-password" placeholder="Passcode" required>
+    <label class="check"><input id="remember" type="checkbox" checked> Remember on this device</label>
+    <button type="submit" class="btn primary">Unlock</button>
+    <p id="lockErr" class="err" hidden>That passcode didn't work. Try again.</p>
+  </form>
+</section>
+
+<!-- App -->
+<div id="app" hidden>
+  <header class="top">
+    <div class="brand"><b>Class prep</b><span class="ta">வகுப்புத் தயாரிப்பு</span></div>
+    <div class="grades" role="tablist" id="grades"></div>
+    <button class="searchbtn" id="openSearch" aria-label="Search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <span>Search weeks, pages, lessons</span><kbd>/</kbd>
+    </button>
+  </header>
+
+  <nav class="strip" id="strip" aria-label="Weeks"></nav>
+
+  <main id="main">
+    <section class="weekhead">
+      <button class="nav prev" id="prev" aria-label="Previous week">‹</button>
+      <div class="titleblock">
+        <h1 id="wkTitle"></h1>
+        <p id="wkDate" class="date"></p>
+        <div id="wkTags" class="tags"></div>
+      </div>
+      <button class="nav next" id="next" aria-label="Next week">›</button>
+    </section>
+    <section class="glance" id="glance"></section>
+
+    <div class="grid">
+      <div class="col">
+        <article class="card" id="teachCard"></article>
+        <article class="card" id="gradeCard"></article>
+        <article class="card" id="assignCard"></article>
+      </div>
+      <div class="col">
+        <article class="card" id="videoCard"></article>
+        <article class="card" id="bookCard"></article>
+        <article class="card" id="hbCard"></article>
+      </div>
+    </div>
+    <footer class="foot" id="foot"></footer>
+  </main>
+
+  <nav class="bottombar" aria-label="Week navigation">
+    <button id="bPrev" aria-label="Previous week">‹</button>
+    <button id="bWeek" class="bweek"></button>
+    <button id="bNext" aria-label="Next week">›</button>
+    <button id="bSearch" aria-label="Search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+    </button>
+  </nav>
+</div>
+
+<!-- Page viewer -->
+<div id="viewer" class="overlay" hidden role="dialog" aria-modal="true" aria-label="Page viewer">
+  <div class="vbar">
+    <div class="vtitle"><b id="vTitle"></b><span id="vSub" class="muted"></span></div>
+    <form id="vJump" class="vjump" hidden>
+      <label for="vJumpIn">Go to page</label>
+      <input id="vJumpIn" type="number" inputmode="numeric" min="1" placeholder="52">
+    </form>
+    <button id="vAll" class="btn ghost" hidden>Whole book</button>
+    <button id="vClose" class="btn ghost" aria-label="Close">✕</button>
+  </div>
+  <div class="vstage" id="vStage">
+    <button class="vnav" id="vPrev" aria-label="Previous page">‹</button>
+    <img id="vImg" alt="">
+    <button class="vnav" id="vNext" aria-label="Next page">›</button>
+  </div>
+  <div class="vthumbs" id="vThumbs"></div>
+</div>
+
+<!-- Search -->
+<div id="palette" class="overlay soft" hidden role="dialog" aria-modal="true" aria-label="Search">
+  <div class="pal">
+    <input id="pq" type="search" autocomplete="off" placeholder="week 13, jan, p 52, lesson 17, animals, test…" aria-label="Search">
+    <ul id="pres" role="listbox"></ul>
+    <p class="palhint muted"><kbd>↑</kbd><kbd>↓</kbd> to move, <kbd>Enter</kbd> to open, <kbd>Esc</kbd> to close</p>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
