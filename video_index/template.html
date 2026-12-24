@@ -42,6 +42,13 @@
   a { color: var(--accent); }
   .none { color: var(--muted); font-style: italic; }
   .missing { color: var(--bad); background: var(--bad-soft); padding: 1px 6px; border-radius: 4px; }
+  tbody.week.next { background: var(--accent-soft); }
+  tbody.week.next td.wk { box-shadow: inset 4px 0 var(--accent); }
+  tbody.week tr { scroll-margin-top: 90px; }
+  .badge { display: inline-block; margin-top: 4px; padding: 1px 7px; border-radius: 999px;
+           background: var(--accent); color: var(--bg); font-size: .7rem; font-weight: 600; }
+  #jump { font-size: .875rem; white-space: nowrap; }
+  #jump[hidden] { display: none; }
   mark { background: var(--accent-soft); color: inherit; padding: 0 1px; }
   details { margin-top: 28px; }
   summary { cursor: pointer; font-weight: 600; }
@@ -72,6 +79,7 @@
     <input id="q" type="search" placeholder="Search: week 13, Jan, Animals, Vanakkam…"
            autocomplete="off" aria-label="Search">
     <span id="count"></span>
+    <a id="jump" href="#" hidden></a>
   </div>
 
   <table>
@@ -90,6 +98,9 @@ const GRADES = __DATA__;
 const $ = s => document.querySelector(s);
 const esc = s => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const slug = g => g.short.toLowerCase().replace(/\s+/g, "-");
+// Today as YYYY-MM-DD in the reader's time zone; a class stays "next" through its own day.
+const TODAY = (d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`)(new Date());
+const nextWeek = g => g.weeks.find(w => w.iso && w.iso >= TODAY);
 let current = GRADES.find(g => location.hash.slice(1) === slug(g)) || GRADES[GRADES.length - 1];
 
 // Search query -> {week, words}. A week can be "4", "week 4", "week4", "wk 4", "w4" or
@@ -123,16 +134,18 @@ function render() {
   const table = document.querySelector("table");
   table.querySelectorAll("tbody.week").forEach(b => b.remove());
   let shown = 0;
+  const next = nextWeek(current);
   for (const w of current.weeks) {
     const hay = ((w.date || "") + " " + w.refs.map(r => r.ref + " " + (r.video ? r.video.title.replace(/^[^-]+-/, "") : "")).join(" ")).toLowerCase();
     const ok = (q.week === null || w.week === q.week) && q.words.every(t => hay.includes(t));
     if (!ok) continue;
     shown++;
     const body = document.createElement("tbody");
-    body.className = "week";
+    body.className = "week" + (w === next ? " next" : "");
     const rows = w.refs.length ? w.refs : [null];
     body.innerHTML = rows.map((r, i) => `<tr>
-      <td class="wk">${i === 0 ? w.week + (w.date ? `<time datetime="${w.iso}">${hl(w.date, q.words)}</time>` : "") : ""}</td>
+      <td class="wk">${i === 0 ? w.week + (w.date ? `<time datetime="${w.iso}">${hl(w.date, q.words)}</time>` : "")
+                               + (w === next ? `<span class="badge">Next class</span>` : "") : ""}</td>
       ${r ? `<td class="ref">${hl(r.ref, q.words)}</td><td class="vid">${r.video
             ? `<a href="${esc(r.video.url)}" target="_blank" rel="noopener">${hl(r.video.title, q.words)}</a>`
             : `<span class="missing">Not found in portal</span>`}</td>`
@@ -141,6 +154,8 @@ function render() {
     table.insertBefore(body, $("#empty"));
   }
   $("#empty").hidden = shown > 0;
+  $("#jump").hidden = !next;
+  if (next) $("#jump").textContent = `Next class: week ${next.week} · ${next.date} →`;
   $("#count").textContent = q.active ? `${shown} of ${current.weeks.length} weeks` : "";
 
   $("#all summary").textContent = `All ${current.videos.length} ${current.short} videos`;
@@ -163,6 +178,11 @@ $("#tabs").addEventListener("click", e => {
   tabs(); render();
 });
 $("#q").addEventListener("input", render);
+$("#jump").addEventListener("click", e => {
+  e.preventDefault();
+  if (!document.querySelector("tbody.week.next")) { $("#q").value = ""; render(); }
+  document.querySelector("tbody.week.next tr").scrollIntoView({behavior: "smooth", block: "start"});
+});
 tabs(); render();
 </script>
 </body>
