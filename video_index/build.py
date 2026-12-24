@@ -61,14 +61,17 @@ def load_portal(args) -> dict:
 
 
 def class_dates() -> dict[int, dict]:
-    """week -> {"date": "Jan 3", "iso": "2027-01-03"} from the school calendar."""
+    """week -> {"date": "Jan 3", "iso": "2027-01-03", "online": bool, "test": bool} from the school calendar."""
     try:
         classes = school_calendar.parse_calendar(school_calendar.fetch_calendar_pdf(CALENDAR_DIR))
     except Exception as e:  # the page still builds, just without dates
         print(f"Warning: no class dates ({e}).", file=sys.stderr)
         return {}
     print(f"Calendar: {len(classes)} classes, {classes[0]['date']:%b %d %Y} to {classes[-1]['date']:%b %d %Y}")
-    return {c["week"]: {"date": f"{c['date']:%b} {c['date'].day}", "iso": c["date"].isoformat()}
+    print(f"  online: {', '.join(str(c['week']) for c in classes if c['kind'] == 'online') or 'none'}; "
+          f"test days: {', '.join(str(c['week']) for c in classes if c['test']) or 'none'}")
+    return {c["week"]: {"date": f"{c['date']:%b} {c['date'].day}", "iso": c["date"].isoformat(),
+                        "online": c["kind"] == "online", "test": c["test"]}
             for c in classes}
 
 

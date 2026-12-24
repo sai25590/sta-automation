@@ -8,11 +8,11 @@
 <style>
   :root {
     --bg: #fafaf9; --card: #fff; --ink: #1c1917; --muted: #78716c; --line: #e7e5e4;
-    --accent: #b45309; --accent-soft: #fef3c7; --bad: #b91c1c; --bad-soft: #fee2e2;
+    --accent: #b45309; --accent-soft: #fef3c7; --bad: #b91c1c; --bad-soft: #fee2e2; --online: #1d4ed8;
   }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #1c1917; --card: #292524; --ink: #f5f5f4; --muted: #a8a29e; --line: #44403c;
-            --accent: #fbbf24; --accent-soft: #422006; --bad: #fca5a5; --bad-soft: #450a0a; }
+            --accent: #fbbf24; --accent-soft: #422006; --bad: #fca5a5; --bad-soft: #450a0a; --online: #93c5fd; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink);
@@ -47,6 +47,10 @@
   tbody.week tr { scroll-margin-top: 90px; }
   .badge { display: inline-block; margin-top: 4px; padding: 1px 7px; border-radius: 999px;
            background: var(--accent); color: var(--bg); font-size: .7rem; font-weight: 600; }
+  .tags { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
+  .tag { padding: 0 6px; border-radius: 4px; font-size: .7rem; font-weight: 600; border: 1px solid; }
+  .tag.online { color: var(--online); border-color: var(--online); }
+  .tag.test { color: var(--bad); border-color: var(--bad); background: var(--bad-soft); }
   #jump { font-size: .875rem; white-space: nowrap; }
   #jump[hidden] { display: none; }
   mark { background: var(--accent-soft); color: inherit; padding: 0 1px; }
@@ -76,7 +80,7 @@
 
   <div class="controls">
     <div class="tabs" role="tablist" id="tabs"></div>
-    <input id="q" type="search" placeholder="Search: week 13, Jan, Animals, Vanakkam…"
+    <input id="q" type="search" placeholder="Search: week 13, Jan, test, Animals…"
            autocomplete="off" aria-label="Search">
     <span id="count"></span>
     <a id="jump" href="#" hidden></a>
@@ -89,7 +93,7 @@
 
   <details id="all"><summary></summary><ul class="all"></ul></details>
 
-  <footer>Updated __UPDATED__. Links open the school's videos on Vimeo.
+  <footer>Updated __UPDATED__. <b>Online</b> and <b>Test</b> follow the school calendar. Links open the school's videos on Vimeo.
     "Not found" means the handbook names a video that isn't in the portal's list.</footer>
 </main>
 
@@ -136,7 +140,7 @@ function render() {
   let shown = 0;
   const next = nextWeek(current);
   for (const w of current.weeks) {
-    const hay = ((w.date || "") + " " + w.refs.map(r => r.ref + " " + (r.video ? r.video.title.replace(/^[^-]+-/, "") : "")).join(" ")).toLowerCase();
+    const hay = ((w.date || "") + (w.online ? " online" : "") + (w.test ? " test" : "") + " " + w.refs.map(r => r.ref + " " + (r.video ? r.video.title.replace(/^[^-]+-/, "") : "")).join(" ")).toLowerCase();
     const ok = (q.week === null || w.week === q.week) && q.words.every(t => hay.includes(t));
     if (!ok) continue;
     shown++;
@@ -145,6 +149,7 @@ function render() {
     const rows = w.refs.length ? w.refs : [null];
     body.innerHTML = rows.map((r, i) => `<tr>
       <td class="wk">${i === 0 ? w.week + (w.date ? `<time datetime="${w.iso}">${hl(w.date, q.words)}</time>` : "")
+                               + (w.online || w.test ? `<div class="tags">${w.online ? `<span class="tag online">${hl("Online", q.words)}</span>` : ""}${w.test ? `<span class="tag test">${hl("Test", q.words)}</span>` : ""}</div>` : "")
                                + (w === next ? `<span class="badge">Next class</span>` : "") : ""}</td>
       ${r ? `<td class="ref">${hl(r.ref, q.words)}</td><td class="vid">${r.video
             ? `<a href="${esc(r.video.url)}" target="_blank" rel="noopener">${hl(r.video.title, q.words)}</a>`
