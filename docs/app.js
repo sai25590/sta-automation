@@ -253,8 +253,9 @@ function homeworkMessage() {
   if (vids.length) lines.push("", "Video:", ...vids.map(v => `${v.title}: ${v.url}`));
   return lines.join("\n");
 }
-// On phones, Share opens the system share sheet (WhatsApp, Messages...) with the homework message.
-const CAN_SHARE = !!navigator.share && matchMedia("(pointer: coarse)").matches;
+// Share opens the system share sheet (WhatsApp, Messages...) with the homework message, wherever the
+// browser has one: phones, and Chrome or Edge on Windows. Elsewhere there's only Copy.
+const CAN_SHARE = !!navigator.share;
 const SHARE_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>`;
 async function shareText(text) {
   try { await navigator.share({ text }); }

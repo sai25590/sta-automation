@@ -335,6 +335,13 @@ def main() -> None:
             if f.is_file():
                 (OUT / f.name).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(f, OUT / f.name)
+        # Browsers keep app.js/app.css for a while: a version in the link makes them load a new build at once.
+        index = OUT / "index.html"
+        html = index.read_text(encoding="utf-8")
+        for name in ("app.js", "app.css"):
+            v = hashlib.sha256((SITE_SRC / name).read_bytes()).hexdigest()[:10]
+            html = html.replace(f'"{name}"', f'"{name}?v={v}"')
+        index.write_text(html, encoding="utf-8")
 
     wanted = args.grade or ALL_GRADES
     ai_weeks = set(range(1, 40)) if args.ai_weeks == "all" else parse_range(args.ai_weeks)
