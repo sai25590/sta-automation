@@ -91,26 +91,40 @@ const esc = s => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",
 const slug = g => g.short.toLowerCase().replace(/\s+/g, "-");
 let current = GRADES.find(g => location.hash.slice(1) === slug(g)) || GRADES[GRADES.length - 1];
 
-// "4", "week 4", "week4", "wk 4", "w4", "வாரம் 4" -> 4; anything else -> null
-const weekOf = q => { const m = q.match(/^(?:weeks?|wk|w|வாரம்)?\s*#?\s*(\d{1,2})$/); return m ? +m[1] : null; };
+// Search query -> {week, words}. A week can be "4", "week 4", "week4", "wk 4", "w4" or
+// "வாரம் 4", alone or with words ("week 4 savaal"). Half-typed "w", "wee", "week" are ignored,
+// so the table doesn't go blank while typing. Every remaining word must appear in the row.
+const WEEK_WORD = /^(?:w|we|wee|week|weeks|wk|வ|வா|வார|வாரம்)$/;
+function parseQuery(raw) {
+  const toks = raw.trim().toLowerCase().replace(/#/g, " ").split(/\s+/).filter(Boolean);
+  let week = null;
+  const words = [];
+  for (let i = 0; i < toks.length; i++) {
+    const t = toks[i];
+    const glued = t.match(/^(?:weeks?|wk|w|வாரம்)(\d{1,2})$/);
+    if (week === null && glued) { week = +glued[1]; continue; }
+    if (week === null && WEEK_WORD.test(t) && /^\d{1,2}$/.test(toks[i + 1] || "")) { week = +toks[++i]; continue; }
+    if (WEEK_WORD.test(t)) continue;                               // half-typed "week"
+    if (week === null && /^\d{1,2}$/.test(t) && toks.length === 1) { week = +t; continue; }
+    words.push(t);
+  }
+  return {week, words, active: week !== null || words.length > 0};
+}
 
-function hl(text, q) {
-  const t = esc(text);
-  if (!q || weekOf(q) !== null) return t;
-  const i = text.toLowerCase().indexOf(q);
-  return i < 0 ? t : esc(text.slice(0, i)) + "<mark>" + esc(text.slice(i, i + q.length)) + "</mark>"
-                     + esc(text.slice(i + q.length));
+function hl(text, words) {
+  if (!words.length) return esc(text);
+  const re = new RegExp("(" + words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "gi");
+  return text.split(re).map((part, i) => i % 2 ? "<mark>" + esc(part) + "</mark>" : esc(part)).join("");
 }
 
 function render() {
-  const q = $("#q").value.trim().toLowerCase();
+  const q = parseQuery($("#q").value);
   const table = document.querySelector("table");
   table.querySelectorAll("tbody.week").forEach(b => b.remove());
   let shown = 0;
   for (const w of current.weeks) {
-    const hay = w.refs.map(r => r.ref + " " + (r.video ? r.video.title : "")).join(" ").toLowerCase();
-    const wk = weekOf(q);
-    const ok = !q || (wk !== null ? w.week === wk : hay.includes(q));
+    const hay = w.refs.map(r => r.ref + " " + (r.video ? r.video.title.replace(/^[^-]+-/, "") : "")).join(" ").toLowerCase();
+    const ok = (q.week === null || w.week === q.week) && q.words.every(t => hay.includes(t));
     if (!ok) continue;
     shown++;
     const body = document.createElement("tbody");
@@ -118,15 +132,15 @@ function render() {
     const rows = w.refs.length ? w.refs : [null];
     body.innerHTML = rows.map((r, i) => `<tr>
       <td class="wk">${i === 0 ? w.week : ""}</td>
-      ${r ? `<td class="ref">${hl(r.ref, q)}</td><td class="vid">${r.video
-            ? `<a href="${esc(r.video.url)}" target="_blank" rel="noopener">${hl(r.video.title, q)}</a>`
+      ${r ? `<td class="ref">${hl(r.ref, q.words)}</td><td class="vid">${r.video
+            ? `<a href="${esc(r.video.url)}" target="_blank" rel="noopener">${hl(r.video.title, q.words)}</a>`
             : `<span class="missing">Not found in portal</span>`}</td>`
           : `<td class="ref none" colspan="2">No video this week</td>`}
     </tr>`).join("");
     table.insertBefore(body, $("#empty"));
   }
   $("#empty").hidden = shown > 0;
-  $("#count").textContent = q ? `${shown} of ${current.weeks.length} weeks` : "";
+  $("#count").textContent = q.active ? `${shown} of ${current.weeks.length} weeks` : "";
 
   $("#all summary").textContent = `All ${current.videos.length} ${current.short} videos`;
   $("#all ul").innerHTML = current.videos.map(v =>
