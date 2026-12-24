@@ -142,9 +142,11 @@ def test_schedule(name: str, texts: dict[int, str], dates: dict, papers: list[st
         out.append(t)
     # The final test: the handbook's last week says "Final Test" / இறுதித் தேர்வு, and asks for its
     # model paper from about three weeks before.
-    final_re = re.compile(r"(?i)final\s*test|இறுதித்\s*\S?\s*\S*தர்வு|இறுதித்\S*தர்வு")
-    fweeks = sorted(w for w, x in texts.items() if final_re.search(x))
-    if fweeks and out:   # only grades with monthly tests (Grade 2 and up) have a final test
+    # Every grade, KG included, ends with one. Only the last weeks count: earlier weeks can mention
+    # what "the final test paper" will (not) ask.
+    final_re = re.compile(r"(?i)final\s*(test|exam)|final model paper|இறுதித்\s*\S?\s*\S*தர்வு|இறுதித்\S*தர்வு")
+    fweeks = sorted(w for w, x in texts.items() if w > max(texts) - 4 and final_re.search(x))
+    if fweeks:
         # The handbook puts it one week after the calendar's last class: then it's on that last class.
         last_class = max(dates) if dates else max(fweeks)
         t = {"n": len(out) + 1, "final": True, "week": min(max(fweeks), last_class), "from": min(fweeks), "project": None,
@@ -293,7 +295,7 @@ def build_grade(name: str, portal: dict, dates: dict, ai_weeks: set[int], key: b
         dropped = [w for w in weeks if w["week"] > max(dates) and w["week"] > final["week"]]
         weeks = [w for w in weeks if w not in dropped]
         exam = next((w for w in weeks if w["week"] == final["week"]), None)
-        if exam and dropped:   # the exam day: the handbook's exam page joins it, and there's nothing new to teach
+        if exam:   # the exam day (the last class): the handbook's exam page joins it, and nothing new to teach
             exam["hbExtras"] = sorted(set(exam["hbExtras"]) | {p for w in dropped for p in w["hb"] + w["hbExtras"]})
             exam["ai"] = {"summary": "Final exam today. This is the last class of the year.",
                           "classwork": [{"title": "Final exam", "details": "Students take the final exam in class.",

@@ -59,7 +59,7 @@ handbook PDF:
 - **Check**: last week's homework, which is due today.
 - **Assign**: this week's homework, with a *Copy message* button for parents.
 - **Videos**, **textbook pages** (from the school's online textbook) and the **original handbook pages**.
-- **Monthly tests** (Grade 2 and up): from two weeks before each test, its model question paper or project brief, to view, download or print. Test N is on week 4×N, and the final exam on the last class (week 31; the handbook's week 32, which has no class, is left out). The class after a test is its only make-up day (with a different paper), and the site says so.
+- **Monthly tests** (Grade 2 and up) and the **final exam** (every grade): from two weeks before each test, its model question paper or project brief, to view, download or print. Test N is on week 4×N, and the final exam on the last class (week 31; the handbook's week 32, which has no class, is left out). The class after a test is its only make-up day (with a different paper), and the site says so.
 
 You can step between weeks (arrow keys, ‹ › buttons or swiping), and search with `/` for a week, month,
 lesson, textbook page or any word.
