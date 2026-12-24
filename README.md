@@ -1,2 +1,47 @@
 # sta-automation
 Automation that is helpful for Seattle Tamil Academy teachers, parents and students
+
+## Handbook videos by week (`video_index/`)
+
+The student handbook names each week's conversation video like
+`Video: Theme-Animals Session-3 Segment-1`, but the portal calls it
+`Grade2-Animals-Session 3-Vanakkam (Segment 1)`. This builds one page,
+[`docs/index.html`](docs/index.html), that shows the correct Vimeo link for every
+handbook reference, by grade and week. The page is searchable by week number, theme or video title.
+
+GitHub Pages publishes it from the `docs/` folder.
+
+### Rebuild
+
+```bash
+uv run video_index/build.py                                   # rebuild from the cached portal data
+uv run video_index/build.py --refresh --op-item "Catamilacademy cta sta"   # read the portal again
+git add docs && git commit -m "Update video page" && git push
+```
+
+Use `--refresh` at the start of a school year or when new videos are added.
+
+| Option | Description |
+|--------|-------------|
+| `--refresh` | Log in to catamilacademy.org and download the handbooks and video lists again |
+| `--op-item NAME` | The 1Password login to use (needed when there is more than one catamilacademy.org login) |
+| `--headed` | Show the browser while it reads the portal |
+| `--handbook "GRADE=PATH"` | Use a handbook PDF from disk for a grade, e.g. `--handbook "Grade 2=C:/Downloads/x.pdf"` |
+| `-o PATH` | Write the page somewhere else |
+
+The build prints, for each grade, how many references matched. It lists any it couldn't match;
+those show as "Not found in portal" on the page.
+
+### Where the data comes from
+
+One portal login provides both views:
+
+- **Teacher:** Resources > *Conversation Videos by AKT for Teachers* (the teacher's grade) and
+  Resources > *Student Resources for Teacher* > Syllabus (that grade's handbook).
+- **Parent:** Parent Access > Child Information, with each child's handbook and AKT videos (KG to Grade 2 only).
+
+The handbooks and raw lists are cached in `data/`, which is not committed. Only the generated page is published.
+
+### Needs
+
+[uv](https://docs.astral.sh/uv/), Microsoft Edge, and the 1Password CLI (`op`) with the app unlocked. These are needed only for `--refresh`.

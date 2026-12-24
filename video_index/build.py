@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["playwright", "pypdf"]
+# ///
+"""
+build.py - Build the "Handbook week -> conversation video" page (docs/index.html).
+
+The student handbook names each week's video like "Video: Theme-Animals Session-3 Segment-1",
+but the portal titles it "Grade2-Animals-Session 3-Vanakkam (Segment 1)". This matches every
+reference to the right portal video and writes one searchable page, organised by grade.
+
+    uv run video_index/build.py             # rebuild from the cached portal data
+    uv run video_index/build.py --refresh   # read the portal again (new school year / videos)
+"""
+import argparse
+import html
+import json
+import re
+import sys
+from datetime import datetime
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+import handbook as hb  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = ROOT / "data"                      # gitignored: handbook PDFs and the raw portal data
+HANDBOOK_DIR = DATA_DIR / "handbooks"
+PORTAL_CACHE = DATA_DIR / "portal.json"
+TEMPLATE = Path(__file__).parent / "template.html"
+DEFAULT_OUT = ROOT / "docs" / "index.html"
+
+
+def grade_order(name: str) -> tuple:
+    n = name.lower()
+    if n.startswith("pre"):
+        return (0, 0)
+    if n.startswith("kinder") or n in ("kg", "k"):
+        return (1, 0)
+    m = re.search(r"\d+", n)
+    return (2, int(m.group()) if m else 99)
+
+
+def short_name(name: str) -> str:
+    return "KG" if name.lower().startswith("kinder") else name
+
+
+def load_portal(args) -> dict:
+    if args.refresh or not PORTAL_CACHE.exists():
+        import fetch
+        print("Reading the portal...")
+        grades = fetch.fetch_portal(args.op_item, HANDBOOK_DIR, headed=args.headed, debug_dir=DATA_DIR)
+        data = {"fetched": datetime.now().isoformat(timespec="seconds"), "grades": grades}
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        PORTAL_CACHE.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+        return data
+    return json.loads(PORTAL_CACHE.read_text(encoding="utf-8"))
+
+
+def build_grade(name: str, handbook: Path, videos: list[dict]) -> dict:
+    weeks, used, missing = [], {}, []
+    for week, text in sorted(hb.week_texts(handbook).items()):
+        rows = []
+        for r in hb.video_refs(text):
+            v = hb.match_video(r, videos)
+            if v:
+                used.setdefault(v["title"], []).append(week)
+            else:
+                missing.append((week, r["ref"]))
+            rows.append({"ref": r["ref"],
+                         "video": {"title": v["title"], "url": hb.vimeo_link(v["url"])} if v else None})
+        weeks.append({"week": week, "refs": rows})
+
+    def key(v):
+        t = hb.parse_title(v["title"]) or {"theme": v["title"], "session": 0, "segment": 0}
+        return (t["theme"].lower(), t["session"], t["segment"])
+
+    all_videos = [{"title": v["title"], "url": hb.vimeo_link(v["url"]), "weeks": used.get(v["title"], [])}
+                  for v in sorted(videos, key=key)]
+    n_refs = sum(len(w["refs"]) for w in weeks)
+    print(f"{name}: {len(weeks)} weeks, {n_refs} handbook references, "
+          f"{n_refs - len(missing)} matched, {len(used)} of {len(videos)} videos used")
+    for week, ref in missing:
+        print(f"  NOT FOUND  week {week}: {ref}")
+    return {"name": name, "short": short_name(name), "weeks": weeks, "videos": all_videos}
+
+
+def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    ap = argparse.ArgumentParser(description="Build the handbook week -> video page.")
+    ap.add_argument("--refresh", action="store_true", help="Read the portal again instead of the cache")
+    ap.add_argument("--op-item", help="1Password item for the portal login (if there is more than one)")
+    ap.add_argument("--headed", action="store_true", help="Show the browser while reading the portal")
+    ap.add_argument("--handbook", action="append", default=[], metavar="GRADE=PATH",
+                    help='Use this handbook PDF for a grade, e.g. --handbook "Grade 2=C:/x.pdf"')
+    ap.add_argument("-o", "--out", default=str(DEFAULT_OUT), help=f"Output page (default {DEFAULT_OUT})")
+    args = ap.parse_args()
+
+    data = load_portal(args)
+    overrides = dict(h.split("=", 1) for h in args.handbook)
+
+    grades = []
+    for name in sorted(data["grades"], key=grade_order):
+        g = data["grades"][name]
+        path = Path(overrides[name]) if name in overrides else (
+            HANDBOOK_DIR / g["handbook"] if g.get("handbook") else None)
+        if not g.get("videos"):
+            print(f"{name}: no videos, skipped")
+            continue
+        if not path or not path.exists():
+            print(f"{name}: no handbook ({path}), skipped. Use --handbook \"{name}=PATH\".")
+            continue
+        grades.append(build_grade(name, path, g["videos"]))
+    if not grades:
+        sys.exit("Nothing to build.")
+
+    page = TEMPLATE.read_text(encoding="utf-8")
+    payload = json.dumps(grades, ensure_ascii=False).replace("</", "<\\/")
+    updated = datetime.now().strftime("%d %b %Y")
+    page = page.replace("__DATA__", payload).replace("__UPDATED__", html.escape(updated))
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(page, encoding="utf-8")
+    print(f"Wrote {out}")
+
+
+if __name__ == "__main__":
+    main()
