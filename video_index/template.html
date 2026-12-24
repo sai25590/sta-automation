@@ -68,7 +68,7 @@
 
   <div class="controls">
     <div class="tabs" role="tablist" id="tabs"></div>
-    <input id="q" type="search" placeholder="Search week, theme or video (e.g. 13, Animals, Vanakkam)"
+    <input id="q" type="search" placeholder="Search: week 13, Animals, Vanakkam…"
            autocomplete="off" aria-label="Search">
     <span id="count"></span>
   </div>
@@ -91,9 +91,12 @@ const esc = s => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",
 const slug = g => g.short.toLowerCase().replace(/\s+/g, "-");
 let current = GRADES.find(g => location.hash.slice(1) === slug(g)) || GRADES[GRADES.length - 1];
 
+// "4", "week 4", "week4", "wk 4", "w4", "வாரம் 4" -> 4; anything else -> null
+const weekOf = q => { const m = q.match(/^(?:weeks?|wk|w|வாரம்)?\s*#?\s*(\d{1,2})$/); return m ? +m[1] : null; };
+
 function hl(text, q) {
   const t = esc(text);
-  if (!q || /^\d+$/.test(q)) return t;
+  if (!q || weekOf(q) !== null) return t;
   const i = text.toLowerCase().indexOf(q);
   return i < 0 ? t : esc(text.slice(0, i)) + "<mark>" + esc(text.slice(i, i + q.length)) + "</mark>"
                      + esc(text.slice(i + q.length));
@@ -106,7 +109,8 @@ function render() {
   let shown = 0;
   for (const w of current.weeks) {
     const hay = w.refs.map(r => r.ref + " " + (r.video ? r.video.title : "")).join(" ").toLowerCase();
-    const ok = !q || (/^\d+$/.test(q) ? String(w.week) === q : hay.includes(q));
+    const wk = weekOf(q);
+    const ok = !q || (wk !== null ? w.week === wk : hay.includes(q));
     if (!ok) continue;
     shown++;
     const body = document.createElement("tbody");
