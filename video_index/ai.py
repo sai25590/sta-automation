@@ -110,15 +110,16 @@ def _load(path: Path) -> dict:
 
 
 def ask_claude(cache_file: Path, system: str, content: list, schema: dict, effort: str = "medium",
-               key: str | None = None) -> dict:
+               key: str | None = None, refresh: bool = False) -> dict:
     """One structured-output request, cached by its inputs (or by `key` standing in for the
-    content, when the content bytes are not stable). Returns the JSON or {"error": ...}."""
+    content, when the content bytes are not stable). Returns the JSON or {"error": ...}.
+    With `refresh`, Claude is asked again and the new answer replaces the saved one."""
     import anthropic
 
     digest = hashlib.sha256(json.dumps([MODEL, system, key or content, schema, effort],
                                        sort_keys=True).encode()).hexdigest()
     cache = _load(cache_file)
-    if digest in cache:
+    if digest in cache and not refresh:
         USAGE["cached"] += 1
         return cache[digest]
     try:
@@ -158,7 +159,8 @@ def ask_claude(cache_file: Path, system: str, content: list, schema: dict, effor
     return result
 
 
-def read_week(cache_file: Path, grade: str, week: int, pdf_bytes: bytes, key: str, books: str) -> dict:
+def read_week(cache_file: Path, grade: str, week: int, pdf_bytes: bytes, key: str, books: str,
+              refresh: bool = False) -> dict:
     """`key` identifies the pages (handbook file hash + page numbers) for the cache;
     `books` names the grade's textbook, e.g. "Grade 3 - Exercise & TextBook (parts 1 and 2)"."""
     content = [
@@ -167,7 +169,8 @@ def read_week(cache_file: Path, grade: str, week: int, pdf_bytes: bytes, key: st
                     "data": base64.b64encode(pdf_bytes).decode()}},
         {"type": "text", "text": f"Grade: {grade}. Textbook: {books}. List week {week} (வாரம் {week}) only."},
     ]
-    return ask_claude(cache_file, WEEK_SYSTEM, content, WEEK_SCHEMA, key=f"{key}|{grade}|{week}|{books}")
+    return ask_claude(cache_file, WEEK_SYSTEM, content, WEEK_SCHEMA, key=f"{key}|{grade}|{week}|{books}",
+                       refresh=refresh)
 
 
 def _small_jpeg(path: Path, width: int = 800) -> bytes:
