@@ -15,7 +15,7 @@ GitHub Pages publishes it from the `docs/` folder.
 
 ```bash
 uv run video_index/build.py                                   # rebuild from the cached portal data
-uv run video_index/build.py --refresh --op-item "Catamilacademy cta sta"   # read the portal again
+uv run video_index/build.py --refresh --op-item "ITEM NAME"   # read the portal again
 git add docs && git commit -m "Update video page" && git push
 ```
 
