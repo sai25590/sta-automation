@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["playwright", "pypdf"]
+# dependencies = ["playwright", "pypdf", "pdfplumber", "requests"]
 # ///
 """
 build.py - Build the "Handbook week -> conversation video" page (docs/index.html).
@@ -23,11 +23,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import handbook as hb  # noqa: E402
+import school_calendar  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"                      # gitignored: handbook PDFs and the raw portal data
 HANDBOOK_DIR = DATA_DIR / "handbooks"
 PORTAL_CACHE = DATA_DIR / "portal.json"
+CALENDAR_DIR = DATA_DIR / "calendar"
 TEMPLATE = Path(__file__).parent / "template.html"
 DEFAULT_OUT = ROOT / "docs" / "index.html"
 
@@ -58,7 +60,19 @@ def load_portal(args) -> dict:
     return json.loads(PORTAL_CACHE.read_text(encoding="utf-8"))
 
 
-def build_grade(name: str, handbook: Path, videos: list[dict]) -> dict:
+def class_dates() -> dict[int, dict]:
+    """week -> {"date": "Jan 3", "iso": "2027-01-03"} from the school calendar."""
+    try:
+        classes = school_calendar.parse_calendar(school_calendar.fetch_calendar_pdf(CALENDAR_DIR))
+    except Exception as e:  # the page still builds, just without dates
+        print(f"Warning: no class dates ({e}).", file=sys.stderr)
+        return {}
+    print(f"Calendar: {len(classes)} classes, {classes[0]['date']:%b %d %Y} to {classes[-1]['date']:%b %d %Y}")
+    return {c["week"]: {"date": f"{c['date']:%b} {c['date'].day}", "iso": c["date"].isoformat()}
+            for c in classes}
+
+
+def build_grade(name: str, handbook: Path, videos: list[dict], dates: dict[int, dict]) -> dict:
     weeks, used, missing = [], {}, []
     for week, text in sorted(hb.week_texts(handbook).items()):
         rows = []
@@ -70,7 +84,7 @@ def build_grade(name: str, handbook: Path, videos: list[dict]) -> dict:
                 missing.append((week, r["ref"]))
             rows.append({"ref": r["ref"],
                          "video": {"title": v["title"], "url": hb.vimeo_link(v["url"])} if v else None})
-        weeks.append({"week": week, "refs": rows})
+        weeks.append({"week": week, **dates.get(week, {}), "refs": rows})
 
     def key(v):
         t = hb.parse_title(v["title"]) or {"theme": v["title"], "session": 0, "segment": 0}
@@ -101,6 +115,7 @@ def main() -> None:
     data = load_portal(args)
     overrides = dict(h.split("=", 1) for h in args.handbook)
 
+    dates = class_dates()
     grades = []
     for name in sorted(data["grades"], key=grade_order):
         g = data["grades"][name]
@@ -112,7 +127,7 @@ def main() -> None:
         if not path or not path.exists():
             print(f"{name}: no handbook ({path}), skipped. Use --handbook \"{name}=PATH\".")
             continue
-        grades.append(build_grade(name, path, g["videos"]))
+        grades.append(build_grade(name, path, g["videos"], dates))
     if not grades:
         sys.exit("Nothing to build.")
 

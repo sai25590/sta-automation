@@ -7,7 +7,8 @@ The student handbook names each week's conversation video like
 `Video: Theme-Animals Session-3 Segment-1`, but the portal calls it
 `Grade2-Animals-Session 3-Vanakkam (Segment 1)`. This builds one page,
 [`docs/index.html`](docs/index.html), that shows the correct Vimeo link for every
-handbook reference, by grade and week. The page is searchable by week number, theme or video title.
+handbook reference, by grade and week, with each week's class date. The page is searchable by
+week number, month, theme or video title.
 
 GitHub Pages publishes it from the `docs/` folder.
 
@@ -39,6 +40,9 @@ One portal login provides both views:
 - **Teacher:** Resources > *Conversation Videos by AKT for Teachers* (the teacher's grade) and
   Resources > *Student Resources for Teacher* > Syllabus (that grade's handbook).
 - **Parent:** Parent Access > Child Information, with each child's handbook and AKT videos (KG to Grade 2 only).
+
+Class dates come from the calendar PDF on <https://www.seattletamilacademy.org/calendar>; class days
+are numbered in order as handbook weeks.
 
 The handbooks and raw lists are cached in `data/`, which is not committed. Only the generated page is published.
 
