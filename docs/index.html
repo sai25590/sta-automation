@@ -59,10 +59,7 @@
   ul.all { padding-left: 20px; columns: 2 320px; }
   ul.all li { margin: 3px 0; break-inside: avoid; }
   ul.all .weeks { color: var(--muted); font-size: .85rem; }
-  .prep { display: block; margin: -4px 0 20px; padding: 12px 16px; border-radius: 10px; text-decoration: none;
-          background: var(--accent-soft); color: var(--ink); border: 1px solid var(--line); line-height: 1.45; }
-  .prep b { color: var(--accent); }
-  .qlinks { display: flex; flex-wrap: wrap; gap: 10px; margin: -6px 0 22px; }
+  .qlinks { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 22px; }
   .qlinks a { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 8px 16px;
               border-radius: 10px; background: var(--accent); color: #fff; font-weight: 600; font-size: .95rem;
               text-decoration: none; box-shadow: 0 1px 2px #0002, 0 2px 6px #0001;
@@ -72,7 +69,6 @@
   .qlinks a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   .qlinks .i { font-size: 1.05rem; line-height: 1; }
   @media (prefers-color-scheme: dark) { .qlinks a { color: #1c1917; } }
-  .prep:hover { border-color: var(--accent); }
   footer { margin-top: 32px; color: var(--muted); font-size: .85rem; }
   @media (max-width: 640px) {
     thead { display: none; }
@@ -91,10 +87,7 @@
   <h1>Handbook videos by week</h1>
   <p class="lede">Seattle Tamil Academy. The handbook names each week's conversation video
     differently from the portal. This page shows the correct video for every handbook reference.</p>
-  <a class="prep" href="prep/"><b>Preparing for class?</b> The class prep site has each week's classwork,
-    homework, textbook pages and handbook pages on one screen, for KG, Grade 2 and Grade 3.
-    Teacher passcode needed. <span aria-hidden="true">→</span></a>
-  <nav class="qlinks" aria-label="Quick links"><a href="https://www.seattletamilacademy.org/calendar" target="_blank" rel="noopener"><span class="i" aria-hidden="true">📅</span>STA Calendar</a><a href="https://www.catamilacademy.org/cta/login.aspx" target="_blank" rel="noopener"><span class="i" aria-hidden="true">🏫</span>STA website</a><a href="https://classroom.google.com/" target="_blank" rel="noopener"><span class="i" aria-hidden="true">📝</span>Google Classroom</a><a href="https://www.tamilpalli.com/" target="_blank" rel="noopener"><span class="i" aria-hidden="true">📖</span>Tamilpalli</a></nav>
+  <nav class="qlinks" aria-label="Quick links"><a href="prep/" title="Each week's classwork, homework, textbook and handbook pages for KG, Grade 2 and Grade 3 (teacher passcode)"><span class="i" aria-hidden="true">📋</span>Prepare for class</a><a href="https://www.seattletamilacademy.org/calendar" target="_blank" rel="noopener"><span class="i" aria-hidden="true">📅</span>STA Calendar</a><a href="https://www.catamilacademy.org/cta/login.aspx" target="_blank" rel="noopener"><span class="i" aria-hidden="true">🏫</span>STA website</a><a href="https://classroom.google.com/" target="_blank" rel="noopener"><span class="i" aria-hidden="true">📝</span>Google Classroom</a><a href="https://www.tamilpalli.com/" target="_blank" rel="noopener"><span class="i" aria-hidden="true">📖</span>Tamilpalli</a></nav>
 
   <div class="controls">
     <div class="tabs" role="tablist" id="tabs"></div>
