@@ -19,6 +19,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import sys
 from datetime import datetime
@@ -67,6 +68,85 @@ def render_pages(pdf: Path, pages: set[int], key: bytes, out_dir: Path, width: i
         buf = io.BytesIO()
         img.save(buf, "WEBP", quality=62, method=5)
         (out_dir / f"p{i + 1}.bin").write_bytes(crypto.encrypt(key, buf.getvalue()))
+
+
+PAPERS_DIR = DATA_DIR / "papers"   # model question papers, as downloaded by fetch.py
+TEST_RE = re.compile(r"(?i)\btest\s*-?\s*(\d)\b")
+PROJECT_RE = re.compile(r"(?i)\bproject\s*-?\s*(\d)\b")
+
+
+def paper_info(pdf: Path) -> dict:
+    """Marks and, for a project, its title, from the paper's first page."""
+    import re
+    from pypdf import PdfReader
+
+    t = PdfReader(pdf).pages[0].extract_text() or ""
+    info = {"project": None, "title": "", "written": None, "oral": None, "total": None}
+    if m := re.search(r"PROJECT\s*-?\s*(\d)|Project\s*-?\s*(\d)", t):
+        info["project"] = int(m.group(1) or m.group(2))
+        q = re.search(r"[“\"]([^”\"]{2,60})[”\"]", t)
+        info["title"] = q.group(1).strip(" “”\"'") if q else ""
+    if m := re.search(r"Total\s*:?\s*(\d+)\s*Marks", t, re.I):
+        info["total"] = int(m.group(1))
+    if m := re.search(r"எழுத்துத்\s*ததர்வு\s*:\s*(\d+)", t):
+        info["written"] = int(m.group(1))
+    if m := re.search(r"வாய்பமாழித்\s*ததர்வு\s*:\s*(\d+)", t):
+        info["oral"] = int(m.group(1))
+    return info
+
+
+def publish_paper(pdf: Path, width: int = 1100) -> dict:
+    """Copy a model paper to docs/papers/ and render its pages as WebP (not encrypted: they are samples)."""
+    import pypdfium2 as pdfium
+
+    out = OUT / "papers"
+    pages_dir = out / pdf.stem
+    pages_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(pdf, out / pdf.name)
+    doc = pdfium.PdfDocument(str(pdf))
+    for i in range(len(doc)):
+        f = pages_dir / f"p{i + 1}.webp"
+        if not f.exists():
+            img = doc[i].render(scale=width / doc[i].get_width()).to_pil().convert("RGB")
+            img.save(f, "WEBP", quality=70, method=5)
+    return {"pdf": f"papers/{pdf.name}", "pages": [f"papers/{pdf.stem}/p{i + 1}.webp" for i in range(len(doc))]}
+
+
+def test_schedule(name: str, texts: dict[int, str], dates: dict, papers: list[str]) -> list[dict]:
+    """Each monthly test: its number, week, kind and model paper. Test N is on the calendar's test day
+    at or after the handbook's last mention of it (week 4N on the 2026-27 calendar)."""
+    import re
+
+    mentions: dict[int, set[int]] = {}
+    for week, text in texts.items():
+        for m in TEST_RE.finditer(text):
+            mentions.setdefault(int(m.group(1)), set()).add(week)
+    by_n = {int(m.group(1)): f for f in papers if (m := re.search(r"Test\s*-?\s*(\d+)", f, re.I))}
+    test_days = sorted(w for w, d in dates.items() if d.get("test"))
+    projects: dict[int, set[int]] = {}
+    for week, text in texts.items():
+        for m in PROJECT_RE.finditer(text):
+            projects.setdefault(int(m.group(1)), set()).add(week)
+    out = []
+    for n in sorted(set(mentions) | set(by_n)):
+        week = 4 * n if (4 * n in test_days or not test_days) else \
+            next((w for w in test_days if w >= max(mentions.get(n, {0}))), 4 * n)
+        t = {"n": n, "week": week, "project": None, "title": "", "written": None, "oral": None,
+             "total": None, "paper": None}
+        if n in by_n and (PAPERS_DIR / by_n[n]).exists():
+            pdf = PAPERS_DIR / by_n[n]
+            t.update(paper_info(pdf)); t["paper"] = publish_paper(pdf)
+        # shown from two weeks before; a project from when the handbook first brings it up
+        near = {w for w in mentions.get(n, set()) | projects.get(t["project"], set()) if week - 6 <= w <= week}
+        t["from"] = min([week - 2, *near])
+        out.append(t)
+    weeks = [t["week"] for t in out]
+    extra = [w for w in test_days if w not in weeks]
+    sched = ", ".join(f"{t['n']}:{t['week']}" for t in out) or "none"
+    print(f"  {name}: tests (number:week) {sched}; "
+          f"{sum(1 for t in out if t['paper'])} model papers"
+          + (f"; calendar also marks weeks {', '.join(map(str, extra))} as test days" if out and extra else ""))
+    return out
 
 
 def week_pdf(pdf: Path, pages: list[int]) -> bytes:
@@ -182,9 +262,12 @@ def build_grade(name: str, portal: dict, dates: dict, ai_weeks: set[int], key: b
         print(f"  {name} week {week:>2}: {'lists' if res else 'no lists'}, {len(tb)} textbook pages, "
               f"{len(vids)} videos   [{ai.usage_line()}]")
 
+    tests = test_schedule(name, texts, dates, g.get("papers", []))
+    for w in weeks:   # the calendar's test flag is for the school; a grade's own tests come from its handbook
+        w["test"] = next(({"n": t["n"], "project": t["project"]} for t in tests if t["week"] == w["week"]), None)
     print(f"{name}: {len(weeks)} weeks, rendering {len(needed)} handbook pages...")
     render_pages(pdf, needed, key, OUT / "data" / gid)
-    data = {"id": gid, "name": name, "short": short_name(name), "weeks": weeks,
+    data = {"id": gid, "name": name, "short": short_name(name), "weeks": weeks, "tests": tests,
             "books": [{"title": b["title"], "short": b["short"], "base": b["base"], "pages": b["pages"],
                        "toc": [{"page": p["page"], "printed": p["printed_page"], "lessons": p["lessons"],
                                 "exercises": p["exercises"], "title": p["title"]} for p in b["index"]]}

@@ -97,9 +97,13 @@ def fetch_portal(op_item: str | None, handbook_dir: Path, headed: bool = False,
             page.get_by_text(item, exact=True).click()
             page.wait_for_timeout(1000)
 
-        def download(link, label: str) -> str:
+        papers_dir = handbook_dir.parent / "papers"
+        papers_dir.mkdir(parents=True, exist_ok=True)
+        PAPER = re.compile(r"Test\s*-?\s*\d+.*Model|Model.*Test\s*-?\s*\d+", re.I)
+
+        def download(link, label: str, folder: Path | None = None) -> str:
             fname = link.inner_text().strip()
-            target = handbook_dir / fname
+            target = (folder or handbook_dir) / fname
             if not target.exists():
                 print(f"  Downloading {fname}...")
                 with page.expect_download(timeout=120_000) as dl:
@@ -152,6 +156,19 @@ def fetch_portal(op_item: str | None, handbook_dir: Path, headed: bool = False,
                         grades.setdefault(grade, {"handbook": None, "videos": []})["handbook"] = \
                             download(link, grade)
                         print(f"  Teacher: {grade}: handbook {grades[grade]['handbook']}")
+                    # the same row's "Model Question Paper" files: sample test papers
+                    row = frame().locator("tr:has([id$=_ddlOther])").nth(i)
+                    opt = next(o.strip() for o in row.locator("[id$=_ddlOther] option").all_inner_texts()
+                               if "model" in o.lower())
+                    row.locator("[id$=_ddlOther]").select_option(label=opt)
+                    with page.expect_response(lambda r: "TeacherStudentResources" in r.url
+                                              and r.request.method == "POST"):
+                        row.locator("[id$=_vi]").click()
+                    page.wait_for_timeout(500)
+                    links = frame().locator("a[id$=_lnkName]", has_text=PAPER)
+                    papers = [download(links.nth(j), grade, papers_dir) for j in range(links.count())]
+                    grades.setdefault(grade, {"handbook": None, "videos": []})["papers"] = papers
+                    print(f"  Teacher: {grade}: {len(papers)} model question papers")
                     break  # the page shows one grade's files at a time; a teacher has one grade
 
             # ---- parent view
@@ -176,6 +193,10 @@ def fetch_portal(op_item: str | None, handbook_dir: Path, headed: bool = False,
                 link = f.locator("a[id^=DG_Syllabus]", has_text=re.compile("handbook", re.I)).first
                 if link.count() and not g["handbook"]:
                     g["handbook"] = download(link, grade)
+                if not g.get("papers"):
+                    links = f.locator("a", has_text=PAPER)
+                    g["papers"] = [download(links.nth(j), grade, papers_dir) for j in range(links.count())]
+                    print(f"  Parent: {name} ({grade}): {len(g['papers'])} model question papers")
                 if not has_videos:  # Grade 3 and up: handbook only
                     print(f"  Parent: {name} ({grade}): handbook {g['handbook']}, no AKT videos")
                     continue

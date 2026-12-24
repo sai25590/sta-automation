@@ -100,12 +100,19 @@ function renderGrades() {
     `<button role="tab" data-g="${g.id}" aria-selected="${g.id === S.gid}" ${g.ready ? "" : "disabled title='Coming soon'"}>${esc(g.short)}</button>`).join("");
 }
 
+// Monthly tests (Grade 2 and up): t = {n, week, from, project, title, written, oral, total, paper: {pdf, pages}}
+const testName = t => t.project ? `Test ${t.n} · Project ${t.project}` : `Test ${t.n}`;
+const testFor = w => (G().tests || []).find(t => w.week >= t.from && w.week <= t.week);
+function whenText(t, w) {
+  const d = t.week - w.week;
+  return d === 0 ? (t.project ? "due today" : "today") : d === 1 ? "next week" : `in ${d} weeks`;
+}
 function renderStrip() {
   const g = G(), nx = nextIdx(g);
   $("#strip").innerHTML = g.weeks.map((w, i) => `<button class="chip ${w.online ? "online" : ""} ${w.test ? "test" : ""}
       ${i === S.wi ? "cur" : ""} ${i === nx ? "next" : ""} ${w.iso && w.iso < TODAY ? "past" : ""}" data-i="${i}"
-      title="Week ${w.week}${w.date ? " · " + w.date : ""}${w.online ? " · Online" : ""}${w.test ? " · Test" : ""}">
-      <b>${w.week}</b><small>${esc(w.date || "–")}</small><i></i></button>`).join("");
+      title="Week ${w.week}${w.date ? " · " + w.date : ""}${w.online ? " · Online" : ""}${w.test ? " · Test " + w.test.n : ""}">
+      <b>${w.week}</b><small>${esc(w.date || "–")}</small><i></i>${w.test ? `<em class="tb">${w.test.project ? "P" + w.test.project : "T" + w.test.n}</em>` : ""}</button>`).join("");
   const cur = $("#strip .cur");
   cur?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
 }
@@ -135,7 +142,7 @@ function render() {
   $("#wkTags").innerHTML = [
     S.wi === nx ? `<span class="tag next">Next class</span>` : "",
     w.iso ? (w.online ? `<span class="tag online">Online class</span>` : `<span class="tag inperson">In person</span>`) : "",
-    w.test ? `<span class="tag test">Test day</span>` : "",
+    w.test ? `<span class="tag test">${w.test.project ? `Test ${w.test.n} · Project ${w.test.project} due` : `Test ${w.test.n} today`}</span>` : "",
   ].join("");
   $("#prev").disabled = $("#bPrev").disabled = S.wi === 0;
   $("#next").disabled = $("#bNext").disabled = S.wi === g.weeks.length - 1;
@@ -145,6 +152,8 @@ function render() {
   const facts = [];
   if (w.lessons.length) facts.push(`<span class="fact">Lessons ${ranges(w.lessons)}</span>`);
   if (w.tb.length) facts.push(`<button class="fact" data-open="book">Textbook ${pagesLabel(tbKeys(w))}</button>`);
+  const tw = testFor(w);
+  if (tw) facts.push(`<button class="fact testfact" data-open="paper">${esc(testName(tw))} ${whenText(tw, w)}</button>`);
   if (w.videos.length) facts.push(`<span class="fact">${w.videos.length} video${w.videos.length > 1 ? "s" : ""}</span>`);
   facts.push(`<button class="fact" data-open="hb">Handbook p. ${ranges(w.hb)}</button>`);
   $("#glance").innerHTML = `<p>${esc(w.ai?.summary || "Everything for this week's class: the handbook pages, the textbook pages they mention and the conversation videos.")}</p>
@@ -167,6 +176,20 @@ function render() {
   $("#assignCard").innerHTML = `<div class="hrow"><h2>Assign <span class="muted">homework for ${nextW?.date ? "next class, " + esc(nextW.date) : "next class"}</span></h2>
       ${w.ai ? `<button class="btn small" id="copyHw">Copy message</button>` : ""}</div>` +
     (w.ai ? itemsHtml(w.ai.homework, "", false) : noAi);
+
+  // Test: the model question paper, from two weeks before the test
+  const tc = $("#testCard");
+  tc.hidden = !tw;
+  if (tw) {
+    const t = tw, paper = t.paper, d = g.weeks.find(x => x.week === t.week);
+    const marks = t.total ? `${t.total} marks` : t.written ? `Written ${t.written} + oral ${t.oral || 0} marks` : "";
+    tc.innerHTML = `<div class="hrow"><h2>${esc(testName(t))} <span class="muted">${whenText(t, w)}</span></h2>
+        ${paper ? `<span class="btns"><a class="btn small" href="${paper.pdf}" download>Download</a><a class="btn small" href="${paper.pdf}" target="_blank" rel="noopener">Print</a></span>` : ""}</div>
+      <p class="sub">${[d?.date ? `${t.project ? "Due" : "On"} ${esc(d.date)} (week ${t.week})` : `Week ${t.week}`, t.title ? esc(t.title) : "", marks].filter(Boolean).join(" · ")}</p>` +
+      (paper ? `<div class="thumbs">${paper.pages.map((u, i) => `<button class="thumb" data-paper="${u}">
+          <img loading="lazy" src="${u}" alt="Model paper page ${i + 1}"><span>Page ${i + 1}</span></button>`).join("")}</div>`
+        : `<p class="muted">The school hasn't posted the model question paper for Test ${t.n} yet.</p>`);
+  }
 
   // Videos
   $("#videoCard").innerHTML = `<h2>Conversation videos</h2>` + (w.videos.length
@@ -253,6 +276,11 @@ async function showPage() {
     $("#vSub").textContent = [t?.title, t?.lessons?.length ? "Lesson " + t.lessons.join(", ") : "",
       t?.exercises?.length ? "Exercise " + t.exercises.join(", ") : "", `${V.i + 1} of ${V.list.length}`].filter(Boolean).join(" · ");
     img.src = tbUrl(p); img.alt = `Textbook ${pageLabel(p)}`;
+  } else if (V.kind === "paper") {
+    const t = testFor(W());
+    $("#vTitle").textContent = `${t ? testName(t) : "Test"} · ${t?.project ? "project brief" : "model paper"}`;
+    $("#vSub").textContent = `Page ${V.i + 1} of ${V.list.length}`;
+    img.src = p; img.alt = `Model paper page ${V.i + 1}`;
   } else {
     $("#vTitle").textContent = `Handbook page ${p}`;
     $("#vSub").textContent = `Week ${W().week} · ${V.i + 1} of ${V.list.length}`;
@@ -261,7 +289,7 @@ async function showPage() {
   }
   const near = V.list.length > 60 ? V.list.slice(Math.max(0, V.i - 20), V.i + 21) : V.list;
   $("#vThumbs").innerHTML = near.map(q => `<button data-q="${q}" class="${q === p ? "on" : ""}">${V.kind === "book"
-      ? `<img loading="lazy" src="${tbUrl(q, true)}" alt="">${printedOf(q) || ""}` : `p. ${q}`}</button>`).join("");
+      ? `<img loading="lazy" src="${tbUrl(q, true)}" alt="">${printedOf(q) || ""}` : V.kind === "paper" ? `p. ${V.list.indexOf(q) + 1}` : `p. ${q}`}</button>`).join("");
   $("#vThumbs .on")?.scrollIntoView({ inline: "center", block: "nearest" });
 }
 function step(d) { const i = V.i + d; if (i >= 0 && i < V.list.length) { V.i = i; V.zoom = false; showPage(); } }
@@ -285,6 +313,8 @@ function parseQuery(raw) {
     else if (/^(?:p|pg|page|pages)\.?$/.test(t[i]) && nextNum != null) { q.page = nextNum; i++; }
     else if ((m = t[i].match(/^(?:l|lesson|lessons|பாடம்)(\d{1,3})$/))) q.lesson = +m[1];
     else if (/^(?:l|lesson|lessons|பாடம்)$/.test(t[i]) && nextNum != null) { q.lesson = nextNum; i++; }
+    else if ((m = t[i].match(/^(?:test|tests|தேர்வு|t)(\d)$/))) q.test = +m[1];
+    else if (/^(?:test|tests|தேர்வு)$/.test(t[i]) && nextNum != null) { q.test = nextNum; i++; }
     else if (WEEK_WORD.test(t[i]) || /^(p|pg|page|l|lesson)$/.test(t[i])) continue;
     else if (/^\d{1,3}$/.test(t[i]) && t.length === 1) { q.week = +t[i]; q.page = +t[i]; }
     else q.words.push(t[i]);
@@ -293,7 +323,7 @@ function parseQuery(raw) {
 }
 function weekHay(w) {
   const a = w.ai;
-  return [w.date, w.online ? "online" : "in person", w.test ? "test" : "", ...w.videos.map(v => v.title || v.ref),
+  return [w.date, w.online ? "online" : "in person", w.test ? `test ${w.test.n}` + (w.test.project ? ` project ${w.test.project}` : "") : "", ...w.videos.map(v => v.title || v.ref),
     a?.summary, ...(a ? [...a.classwork, ...a.homework].flatMap(x => [x.title, x.details, x.tamil]) : [])].join(" ").toLowerCase();
 }
 function hl(text, words) {
@@ -311,6 +341,7 @@ function search(raw) {
   const weeks = g.weeks.filter(w => (q.week == null || w.week === q.week) &&
     (q.lesson == null || w.lessons.includes(q.lesson)) &&
     (q.page == null || q.week != null || w.printed.includes(q.page) || tbKeys(w).some(k => printedOf(k) === q.page)) &&
+    (q.test == null || w.test?.n === q.test) &&
     q.words.every(x => weekHay(w).includes(x)));
   const onlyWeekish = q.week != null && q.page != null;   // a bare number: week N and page N
   weeks.slice(0, 8).forEach(w => out.push(weekResult(w, q.words)));
@@ -335,7 +366,7 @@ function search(raw) {
 function weekResult(w, words) {
   const hay = weekHay(w), hit = words.length && w.ai ? [...w.ai.classwork, ...w.ai.homework].find(x =>
     words.some(k => (x.title + " " + x.details + " " + x.tamil).toLowerCase().includes(k))) : null;
-  return { ic: String(w.week), title: `Week ${w.week}${w.date ? " · " + esc(w.date) : ""}${w.online ? " · Online" : ""}${w.test ? " · Test" : ""}`,
+  return { ic: String(w.week), title: `Week ${w.week}${w.date ? " · " + esc(w.date) : ""}${w.online ? " · Online" : ""}${w.test ? " · Test " + w.test.n : ""}`,
     sub: hit ? hl(hit.title + ": " + hit.details, words) : hl(w.ai?.summary || w.videos.map(v => v.title).filter(Boolean).join(", ") || "Handbook pages " + ranges(w.hb), words),
     act: () => go(G().weeks.indexOf(w)), _hay: hay };
 }
@@ -368,7 +399,10 @@ function bind() {
     const bar = card.querySelector(".progress span"); if (bar) bar.style.width = 100 * boxes.filter(b => b.checked).length / boxes.length + "%";
   });
   $("#main").addEventListener("click", e => {
-    const t = e.target.closest("[data-book],[data-hb],[data-open],#copyHw"); if (!t) return;
+    const t = e.target.closest("[data-book],[data-hb],[data-paper],[data-open],#copyHw"); if (!t) return;
+    const tp = testFor(W())?.paper;
+    if (t.dataset.paper) return openViewer("paper", tp.pages, t.dataset.paper);
+    if (t.dataset.open === "paper") return tp ? openViewer("paper", tp.pages, tp.pages[0]) : $("#testCard").scrollIntoView({ behavior: "smooth" });
     const w = W();
     if (t.id === "copyHw") copyText(homeworkMessage());
     else if (t.dataset.book) openViewer("book", tbKeys(w), t.dataset.book);
@@ -394,7 +428,7 @@ function bind() {
   $("#vPrev").addEventListener("click", () => step(-1));
   $("#vNext").addEventListener("click", () => step(1));
   $("#vImg").addEventListener("click", () => { V.zoom = !V.zoom; $("#vStage").classList.toggle("zoom", V.zoom); });
-  $("#vThumbs").addEventListener("click", e => { const b = e.target.closest("button[data-q]"); if (b) { V.i = V.list.indexOf(V.kind === "book" ? b.dataset.q : +b.dataset.q); V.zoom = false; showPage(); } });
+  $("#vThumbs").addEventListener("click", e => { const b = e.target.closest("button[data-q]"); if (b) { V.i = V.list.indexOf(V.kind === "hb" ? +b.dataset.q : b.dataset.q); V.zoom = false; showPage(); } });
   $("#vAll").addEventListener("click", () => { const k = V.list[V.i]; V.list = wholeBook(unkey(k)[0]); V.i = V.list.indexOf(k); showPage(); });
   $("#vJump").addEventListener("submit", e => {
     e.preventDefault();
