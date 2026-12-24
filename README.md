@@ -59,6 +59,7 @@ handbook PDF:
 - **Check**: last week's homework, which is due today.
 - **Assign**: this week's homework, with a *Copy message* button for parents.
 - **Videos**, **textbook pages** (from the school's online textbook) and the **original handbook pages**.
+- **Monthly tests** (Grade 2 and up): from two weeks before each test, its model question paper or project brief, to view, download or print. Test N is on week 4×N.
 
 You can step between weeks (arrow keys, ‹ › buttons or swiping), and search with `/` for a week, month,
 lesson, textbook page or any word.
@@ -80,6 +81,7 @@ git add docs && git commit -m "Update prep site" && git push
   costs nothing. A new school year costs about $10–15.
 - The salt is kept between builds, so a device that remembers the passcode keeps working. Changing
   the passcode means every teacher types the new one.
+- Model question papers come from `--refresh` (teacher view: Student Resources > Model Question Paper; parent view: Curriculum Resources). They are samples, so they are published unencrypted in `docs/papers/`.
 - `docs/prep/` only redirects old links to the main page.
 - Textbooks are listed in `video_index/textbooks.json` (found under Parent Access > Child Information > Textbook).
 
