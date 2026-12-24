@@ -58,7 +58,11 @@ kbd { font: 12px/1 system-ui; padding: 3px 6px; border: 1px solid currentColor; 
                  min-height: 36px; font-weight: 600; }
 .grades button[aria-selected=true] { background: var(--gold); color: #1d1300; }
 .grades button:disabled { opacity: .45; cursor: not-allowed; }
-.searchbtn { margin-left: auto; display: flex; align-items: center; gap: 10px; background: #ffffff1a;
+.toplinks { margin-left: auto; display: flex; gap: 6px; }
+.toplinks a { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; font-size: 20px;
+              background: #ffffff1a; border: 1px solid #ffffff33; text-decoration: none; transition: background .12s, transform .12s; }
+.toplinks a:hover { background: #ffffff33; transform: translateY(-1px); }
+.searchbtn { display: flex; align-items: center; gap: 10px; background: #ffffff1a;
              border: 1px solid #ffffff33; color: var(--teal-ink); border-radius: 10px; padding: 8px 12px;
              min-height: 44px; min-width: 260px; text-align: left; }
 .searchbtn span { flex: 1; opacity: .85; }
@@ -199,6 +203,9 @@ mark { background: var(--gold-soft); color: inherit; border-radius: 3px; }
          padding: 10px 18px; border-radius: 999px; z-index: 60; font-weight: 600; }
 
 /* ---------- small screens ---------- */
+@media (max-width: 1080px) {
+  .searchbtn { min-width: 0; } .searchbtn span, .searchbtn kbd { display: none; }
+}
 @media (max-width: 900px) {
   .grid { grid-template-columns: minmax(0, 1fr); }
 }
@@ -206,7 +213,7 @@ mark { background: var(--gold-soft); color: inherit; border-radius: 3px; }
   html { scroll-padding-top: 120px; }
   .top { flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; }
   .brand .ta { display: none; }
-  .searchbtn { display: none; }
+  .searchbtn, .toplinks { display: none; }
   .grades { margin-left: auto; }
   .grades button { padding: 6px 12px; }
   .strip { top: 56px; padding: 0 12px 10px; }
