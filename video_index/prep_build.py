@@ -140,9 +140,21 @@ def test_schedule(name: str, texts: dict[int, str], dates: dict, papers: list[st
         near = {w for w in mentions.get(n, set()) | projects.get(t["project"], set()) if week - 6 <= w <= week}
         t["from"] = min([week - 2, *near])
         out.append(t)
+    # The final test: the handbook's last week says "Final Test" / இறுதித் தேர்வு, and asks for its
+    # model paper from about three weeks before.
+    final_re = re.compile(r"(?i)final\s*test|இறுதித்\s*\S?\s*\S*தர்வு|இறுதித்\S*தர்வு")
+    fweeks = sorted(w for w, x in texts.items() if final_re.search(x))
+    if fweeks and out:   # only grades with monthly tests (Grade 2 and up) have a final test
+        t = {"n": len(out) + 1, "final": True, "week": max(fweeks), "from": min(fweeks), "project": None,
+             "title": "", "written": None, "oral": None, "total": None, "paper": None}
+        fpaper = next((f for f in papers if re.search(r"final", f, re.I) and (PAPERS_DIR / f).exists()), None)
+        if fpaper:
+            t.update(paper_info(PAPERS_DIR / fpaper)); t["project"] = None
+            t["paper"] = publish_paper(PAPERS_DIR / fpaper)
+        out.append(t)
     weeks = [t["week"] for t in out]
     extra = [w for w in test_days if w not in weeks]
-    sched = ", ".join(f"{t['n']}:{t['week']}" for t in out) or "none"
+    sched = ", ".join(f"{'final' if t.get('final') else t['n']}:{t['week']}" for t in out) or "none"
     print(f"  {name}: tests (number:week) {sched}; "
           f"{sum(1 for t in out if t['paper'])} model papers"
           + (f"; calendar also marks weeks {', '.join(map(str, extra))} as test days" if out and extra else ""))
@@ -264,7 +276,8 @@ def build_grade(name: str, portal: dict, dates: dict, ai_weeks: set[int], key: b
 
     tests = test_schedule(name, texts, dates, g.get("papers", []))
     for w in weeks:   # the calendar's test flag is for the school; a grade's own tests come from its handbook
-        w["test"] = next(({"n": t["n"], "project": t["project"]} for t in tests if t["week"] == w["week"]), None)
+        w["test"] = next(({"n": t["n"], "project": t["project"], "final": t.get("final", False)}
+                          for t in tests if t["week"] == w["week"]), None)
     print(f"{name}: {len(weeks)} weeks, rendering {len(needed)} handbook pages...")
     render_pages(pdf, needed, key, OUT / "data" / gid)
     data = {"id": gid, "name": name, "short": short_name(name), "weeks": weeks, "tests": tests,

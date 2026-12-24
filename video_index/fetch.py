@@ -99,7 +99,7 @@ def fetch_portal(op_item: str | None, handbook_dir: Path, headed: bool = False,
 
         papers_dir = handbook_dir.parent / "papers"
         papers_dir.mkdir(parents=True, exist_ok=True)
-        PAPER = re.compile(r"Test\s*-?\s*\d+.*Model|Model.*Test\s*-?\s*\d+", re.I)
+        PAPER = re.compile(r"(Test\s*-?\s*\d+|Final).*Model|Model.*(Test\s*-?\s*\d+|Final)", re.I)
 
         def download(link, label: str, folder: Path | None = None) -> str:
             fname = link.inner_text().strip()

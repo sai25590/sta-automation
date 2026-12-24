@@ -101,18 +101,21 @@ function renderGrades() {
 }
 
 // Monthly tests (Grade 2 and up): t = {n, week, from, project, title, written, oral, total, paper: {pdf, pages}}
-const testName = t => t.project ? `Test ${t.n} · Project ${t.project}` : `Test ${t.n}`;
-const testFor = w => (G().tests || []).find(t => w.week >= t.from && w.week <= t.week);
+// A test shows from t.from to its week, and once more the class after: the only make-up day
+// for a student who missed it (with a different paper). The final test has no make-up class.
+const testName = t => t.final ? "Final exam" : t.project ? `Test ${t.n} · Project ${t.project}` : `Test ${t.n}`;
+const testsFor = w => (G().tests || []).filter(t => w.week >= t.from && w.week <= t.week + (t.final ? 0 : 1));
+const isMakeup = (t, w) => w.week === t.week + 1;
 function whenText(t, w) {
   const d = t.week - w.week;
-  return d === 0 ? (t.project ? "due today" : "today") : d === 1 ? "next week" : `in ${d} weeks`;
+  return d < 0 ? "make-up today" : d === 0 ? (t.project ? "due today" : "today") : d === 1 ? "next week" : `in ${d} weeks`;
 }
 function renderStrip() {
   const g = G(), nx = nextIdx(g);
   $("#strip").innerHTML = g.weeks.map((w, i) => `<button class="chip ${w.online ? "online" : ""} ${w.test ? "test" : ""}
       ${i === S.wi ? "cur" : ""} ${i === nx ? "next" : ""} ${w.iso && w.iso < TODAY ? "past" : ""}" data-i="${i}"
-      title="Week ${w.week}${w.date ? " · " + w.date : ""}${w.online ? " · Online" : ""}${w.test ? " · Test " + w.test.n : ""}">
-      <b>${w.week}</b><small>${esc(w.date || "–")}</small><i></i>${w.test ? `<em class="tb">${w.test.project ? "P" + w.test.project : "T" + w.test.n}</em>` : ""}</button>`).join("");
+      title="Week ${w.week}${w.date ? " · " + w.date : ""}${w.online ? " · Online" : ""}${w.test ? " · " + (w.test.final ? "Final exam" : "Test " + w.test.n) : ""}">
+      <b>${w.week}</b><small>${esc(w.date || "–")}</small><i></i>${w.test ? `<em class="tb">${w.test.final ? "F" : w.test.project ? "P" + w.test.project : "T" + w.test.n}</em>` : ""}</button>`).join("");
   const cur = $("#strip .cur");
   cur?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
 }
@@ -142,7 +145,8 @@ function render() {
   $("#wkTags").innerHTML = [
     S.wi === nx ? `<span class="tag next">Next class</span>` : "",
     w.iso ? (w.online ? `<span class="tag online">Online class</span>` : `<span class="tag inperson">In person</span>`) : "",
-    w.test ? `<span class="tag test">${w.test.project ? `Test ${w.test.n} · Project ${w.test.project} due` : `Test ${w.test.n} today`}</span>` : "",
+    w.test ? `<span class="tag test">${w.test.final ? "Final exam today" : w.test.project ? `Test ${w.test.n} · Project ${w.test.project} due` : `Test ${w.test.n} today`}</span>` : "",
+    ...testsFor(w).filter(t => isMakeup(t, w)).map(t => `<span class="tag makeup">${esc(testName(t))} make-up</span>`),
   ].join("");
   $("#prev").disabled = $("#bPrev").disabled = S.wi === 0;
   $("#next").disabled = $("#bNext").disabled = S.wi === g.weeks.length - 1;
@@ -152,8 +156,8 @@ function render() {
   const facts = [];
   if (w.lessons.length) facts.push(`<span class="fact">Lessons ${ranges(w.lessons)}</span>`);
   if (w.tb.length) facts.push(`<button class="fact" data-open="book">Textbook ${pagesLabel(tbKeys(w))}</button>`);
-  const tw = testFor(w);
-  if (tw) facts.push(`<button class="fact testfact" data-open="paper">${esc(testName(tw))} ${whenText(tw, w)}</button>`);
+  const tws = testsFor(w);
+  tws.forEach((t, i) => facts.push(`<button class="fact testfact" data-open="paper" data-t="${i}">${esc(testName(t))} ${whenText(t, w)}</button>`));
   if (w.videos.length) facts.push(`<span class="fact">${w.videos.length} video${w.videos.length > 1 ? "s" : ""}</span>`);
   facts.push(`<button class="fact" data-open="hb">Handbook p. ${ranges(w.hb)}</button>`);
   $("#glance").innerHTML = `<p>${esc(w.ai?.summary || "Everything for this week's class: the handbook pages, the textbook pages they mention and the conversation videos.")}</p>
@@ -177,19 +181,19 @@ function render() {
       ${w.ai ? `<button class="btn small" id="copyHw">Copy message</button>` : ""}</div>` +
     (w.ai ? itemsHtml(w.ai.homework, "", false) : noAi);
 
-  // Test: the model question paper, from two weeks before the test
-  const tc = $("#testCard");
-  tc.hidden = !tw;
-  if (tw) {
-    const t = tw, paper = t.paper, d = g.weeks.find(x => x.week === t.week);
+  // Tests: the model question paper from two weeks before, and the make-up class after
+  $("#testCards").innerHTML = tws.map((t, ti) => {
+    const paper = t.paper, d = g.weeks.find(x => x.week === t.week), mk = isMakeup(t, w);
     const marks = t.total ? `${t.total} marks` : t.written ? `Written ${t.written} + oral ${t.oral || 0} marks` : "";
-    tc.innerHTML = `<div class="hrow"><h2>${esc(testName(t))} <span class="muted">${whenText(t, w)}</span></h2>
-        ${paper ? `<span class="btns"><a class="btn small" href="${paper.pdf}" download>Download</a><a class="btn small" href="${paper.pdf}" target="_blank" rel="noopener">Print</a></span>` : ""}</div>
-      <p class="sub">${[d?.date ? `${t.project ? "Due" : "On"} ${esc(d.date)} (week ${t.week})` : `Week ${t.week}`, t.title ? esc(t.title) : "", marks].filter(Boolean).join(" · ")}</p>` +
-      (paper ? `<div class="thumbs">${paper.pages.map((u, i) => `<button class="thumb" data-paper="${u}">
+    const when = d?.date ? `${t.project ? "Due" : "On"} ${esc(d.date)} (week ${t.week})` : `Week ${t.week}`;
+    return `<article class="card testcard${mk ? " makeup" : ""}"><div class="hrow"><h2>${esc(testName(t))} <span class="muted">${whenText(t, w)}</span></h2>
+        ${paper ? `<span class="btns"><a class="btn small" href="${paper.pdf}" download>Download</a><a class="btn small" href="${paper.pdf}" target="_blank" rel="noopener">Print</a></span>` : ""}</div>` +
+      (mk ? `<p class="note">Students who missed ${esc(testName(t))} last week (${esc(d?.date || "week " + t.week)}) can take it today, with a different question paper. Today is the only make-up day.</p>`
+          : `<p class="sub">${[when, t.title ? esc(t.title) : "", marks].filter(Boolean).join(" · ")}</p>`) +
+      (paper ? `<div class="thumbs">${paper.pages.map((u, i) => `<button class="thumb" data-paper="${u}" data-t="${ti}">
           <img loading="lazy" src="${u}" alt="Model paper page ${i + 1}"><span>Page ${i + 1}</span></button>`).join("")}</div>`
-        : `<p class="muted">The school hasn't posted the model question paper for Test ${t.n} yet.</p>`);
-  }
+        : `<p class="muted">The school hasn't posted the model question paper for the ${t.final ? "final exam" : "Test " + t.n} yet.</p>`) + `</article>`;
+  }).join("");
 
   // Videos
   $("#videoCard").innerHTML = `<h2>Conversation videos</h2>` + (w.videos.length
@@ -277,7 +281,7 @@ async function showPage() {
       t?.exercises?.length ? "Exercise " + t.exercises.join(", ") : "", `${V.i + 1} of ${V.list.length}`].filter(Boolean).join(" · ");
     img.src = tbUrl(p); img.alt = `Textbook ${pageLabel(p)}`;
   } else if (V.kind === "paper") {
-    const t = testFor(W());
+    const t = V.test;
     $("#vTitle").textContent = `${t ? testName(t) : "Test"} · ${t?.project ? "project brief" : "model paper"}`;
     $("#vSub").textContent = `Page ${V.i + 1} of ${V.list.length}`;
     img.src = p; img.alt = `Model paper page ${V.i + 1}`;
@@ -323,7 +327,8 @@ function parseQuery(raw) {
 }
 function weekHay(w) {
   const a = w.ai;
-  return [w.date, w.online ? "online" : "in person", w.test ? `test ${w.test.n}` + (w.test.project ? ` project ${w.test.project}` : "") : "", ...w.videos.map(v => v.title || v.ref),
+  return [w.date, w.online ? "online" : "in person", w.test ? (w.test.final ? "final exam test" : `test ${w.test.n}`) + (w.test.project ? ` project ${w.test.project}` : "") : "",
+    ...testsFor(w).filter(t => isMakeup(t, w)).map(t => `make-up test ${t.n}`), ...w.videos.map(v => v.title || v.ref),
     a?.summary, ...(a ? [...a.classwork, ...a.homework].flatMap(x => [x.title, x.details, x.tamil]) : [])].join(" ").toLowerCase();
 }
 function hl(text, words) {
@@ -366,7 +371,7 @@ function search(raw) {
 function weekResult(w, words) {
   const hay = weekHay(w), hit = words.length && w.ai ? [...w.ai.classwork, ...w.ai.homework].find(x =>
     words.some(k => (x.title + " " + x.details + " " + x.tamil).toLowerCase().includes(k))) : null;
-  return { ic: String(w.week), title: `Week ${w.week}${w.date ? " · " + esc(w.date) : ""}${w.online ? " · Online" : ""}${w.test ? " · Test " + w.test.n : ""}`,
+  return { ic: String(w.week), title: `Week ${w.week}${w.date ? " · " + esc(w.date) : ""}${w.online ? " · Online" : ""}${w.test ? " · " + (w.test.final ? "Final exam" : "Test " + w.test.n) : ""}`,
     sub: hit ? hl(hit.title + ": " + hit.details, words) : hl(w.ai?.summary || w.videos.map(v => v.title).filter(Boolean).join(", ") || "Handbook pages " + ranges(w.hb), words),
     act: () => go(G().weeks.indexOf(w)), _hay: hay };
 }
@@ -400,10 +405,12 @@ function bind() {
   });
   $("#main").addEventListener("click", e => {
     const t = e.target.closest("[data-book],[data-hb],[data-paper],[data-open],#copyHw"); if (!t) return;
-    const tp = testFor(W())?.paper;
-    if (t.dataset.paper) return openViewer("paper", tp.pages, t.dataset.paper);
-    if (t.dataset.open === "paper") return tp ? openViewer("paper", tp.pages, tp.pages[0]) : $("#testCard").scrollIntoView({ behavior: "smooth" });
     const w = W();
+    if (t.dataset.t != null) {   // a test's paper
+      V.test = testsFor(w)[+t.dataset.t]; const tp = V.test?.paper;
+      if (t.dataset.paper) return openViewer("paper", tp.pages, t.dataset.paper);
+      return tp ? openViewer("paper", tp.pages, tp.pages[0]) : $("#testCards").scrollIntoView({ behavior: "smooth" });
+    }
     if (t.id === "copyHw") copyText(homeworkMessage());
     else if (t.dataset.book) openViewer("book", tbKeys(w), t.dataset.book);
     else if (t.dataset.hb) openViewer("hb", [...w.hb, ...w.hbExtras], +t.dataset.hb);
