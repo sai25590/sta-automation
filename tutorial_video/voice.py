@@ -16,7 +16,7 @@ SPEED = float(sys.argv[2]) if len(sys.argv) > 2 else 0.93
 voice = np.fromfile(work / "kokoro/af_heart.bin", dtype=np.float32).reshape(-1, 1, 256)
 np.savez(work / "kokoro/voices.npz", af_heart=voice)
 tts = Kokoro(str(work / "kokoro/model.onnx"), str(work / "kokoro/voices.npz"))
-SR, GAP = 24000, 0.28
+SR, GAP = 24000, 0.42
 
 
 def trim(x):

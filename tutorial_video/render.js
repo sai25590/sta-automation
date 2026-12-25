@@ -49,7 +49,7 @@ at("check", "Tick", .6, (a, t) => a.cursor(t, "#teachCard li:nth-child(2) input"
 at("check", "Tick", 1.3, (a, t) => a.press(t, "#teachCard li:nth-child(2) input"));
 at("assign", "", -.2, (a, t) => { a.ring(t, null); a.scrollTo(t, "#assignCard", 150, .9); });
 at("assign", "", .8, (a, t) => { a.ring(t, "#assignCard"); a.cursor(t + .4, "#copyHw", .8); });
-at("assign", "Copy", 0, (a, t) => { a.press(t, "#copyHw"); a.ring(t, null); });
+at("assign", "Copy", 0, (a, t) => { a.press(t, "#copyHw"); a.ring(t, null); a.cam(t, 1.5, 430, 400, .4); });
 at("assign", "paste", 0, (a, t) => { const m = $("#msg"), b = document.createElement("b"); m.textContent = window.copied; b.textContent = "Message to parents"; m.prepend(b);
   a.show(t, "#msg"); a.cursor(t, { x: 900, y: 800 }); });
 at("pages", "", -.3, (a, t) => { a.hide(t, "#msg", .35); a.scrollTo(t, "#videoCard", 150, 1); a.cam(t, 1.5, 1010, 382, 1); a.cursor(t, { x: 1640, y: 800 }); });
