@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # bash make.sh WORKDIR: render every frame in 4 parallel parts and join them with the narration.
 # WORKDIR needs pass (the passcode), textbook/ (page pictures), and voice.wav + timing.json from voice.py.
-# The video shows passcode-protected pages, so keep it out of this public repo.
+# To update the public copy, copy the finished video to docs/demo/class-prep-tutorial.mp4.
 set -euo pipefail
 W=$(realpath "$1"); cd "$(dirname "$0")"
 N=$(python3 -c "import json,sys;print(round(json.load(open(sys.argv[1]))[-1]['end']*30))" "$W/timing.json")

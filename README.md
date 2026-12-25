@@ -55,6 +55,9 @@ The handbooks and raw lists are cached in `data/`, which is not committed. Only 
 One screen per week for each grade (KG, Grade 2, Grade 3), so teachers don't have to dig through the
 handbook PDF.
 
+Quick tutorial (1 min 29 s, narrated and captioned): https://sai25590.github.io/sta-automation/demo/class-prep-tutorial.mp4
+(the file is `docs/demo/class-prep-tutorial.mp4`, made by the scripts in `tutorial_video/`).
+
 Demo video (4 min 44 s, with narration): https://sai25590.github.io/sta-automation/demo/class-prep-demo.mp4
 (the file is `docs/demo/class-prep-demo.mp4`).
 
