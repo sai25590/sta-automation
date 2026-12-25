@@ -15,7 +15,9 @@ function tame(f) {
   w.Element.prototype.scrollIntoView = function () {
     const box = this.closest(".strip,.vthumbs"); if (!box) return;
     const r = this.getBoundingClientRect(), b = box.getBoundingClientRect();
-    glide.set(box, box.scrollLeft + r.left + r.width / 2 - b.left - b.width / 2);
+    box.style.scrollSnapType = "none";
+    const to = box.scrollLeft + r.left + r.width / 2 - b.left - b.width / 2;
+    glide.set(box, { x: box.scrollLeft, to: Math.max(0, Math.min(box.scrollWidth - box.clientWidth, to)) });
   };
   w.navigator.clipboard.writeText = async t => { window.copied = t; };
 }
@@ -46,8 +48,9 @@ function view() {   // keep the zoomed page inside the frame
 }
 function pos(c) {
   if (!c.sel) return c;
-  const e = el(c.sel); if (!e) return pos.last || { x: 960, y: 500 };
-  const r = e.getBoundingClientRect(); return pos.last = toStage(r.left + r.width * (c.fx ?? .5), r.top + r.height * (c.fy ?? .55));
+  const r = el(c.sel)?.getBoundingClientRect();
+  if (!r?.width) return pos.last || { x: 960, y: 500 };   // gone or hidden: stay put
+  return pos.last = toStage(r.left + r.width * (c.fx ?? .5), r.top + r.height * (c.fy ?? .55));
 }
 const seen = new WeakMap();
 function animations(doc, t) {
@@ -62,7 +65,10 @@ function frame(t, cap) {
   const run = tw; tw = [];
   for (const x of run) { x.fn(ease((t - x.t) / x.d)); if (t < x.t + x.d) tw.push(x); }
   const dt = t - last; last = t;
-  for (const [b, to] of glide) { b.scrollLeft = Math.abs(to - b.scrollLeft) < 1.5 ? to : b.scrollLeft + (to - b.scrollLeft) * Math.min(1, dt * 7); if (Math.abs(to - b.scrollLeft) < 1.5) glide.delete(b); }
+  for (const [b, g] of glide) {   // exponential easing, the same whatever the frame spacing
+    g.x = g.to + (g.x - g.to) * Math.exp(-7 * dt); if (Math.abs(g.to - g.x) < .5) { g.x = g.to; glide.delete(b); }
+    b.scrollLeft = g.x;
+  }
   const c = view();
   $("#cam").style.transform = `scale(${K}) translate(${c.tx}px,${c.ty}px) scale(${c.z})`;
   const p = pos(st.cur), k = (t - (st.click ?? -9)) / .45;
