@@ -53,7 +53,12 @@ The handbooks and raw lists are cached in `data/`, which is not committed. Only 
 ## Class prep site (the main page, `docs/`)
 
 One screen per week for each grade (KG, Grade 2, Grade 3), so teachers don't have to dig through the
-handbook PDF:
+handbook PDF.
+
+Demo video (4 min 44 s, with narration): https://sai25590.github.io/sta-automation/demo/class-prep-demo.mp4
+(the file is `docs/demo/class-prep-demo.mp4`).
+
+What each week shows:
 
 - **Teach**: the week's classwork as a checklist.
 - **Check**: last week's homework, which is due today.
@@ -79,6 +84,10 @@ git add docs && git commit -m "Update prep site" && git push
 - Claude (Opus 5.6) writes the summary and the classwork and homework lists, and indexes each textbook
   the first time. Answers are cached in `data/claude_cache.json`, so a rebuild with the same handbooks
   costs nothing. A new school year costs about $10–15.
+- To redo one week whose lists look wrong, use `--redo`. It asks Claude again for that week only and
+  keeps every other week's saved answer, about $0.05–0.10 a week:
+  `STA_PASSCODE="the passcode" uv run video_index/prep_build.py --grade "Grade 2" --redo 13`
+  (`--redo 12-14` for several weeks).
 - The salt is kept between builds, so a device that remembers the passcode keeps working. Changing
   the passcode means every teacher types the new one.
 - Model question papers come from `--refresh` (teacher view: Student Resources > Model Question Paper; parent view: Curriculum Resources). They are samples, so they are published unencrypted in `docs/papers/`.

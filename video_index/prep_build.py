@@ -12,6 +12,7 @@ Everything that comes from the handbook is encrypted with the teachers' passcode
 
     set STA_PASSCODE=...                       (the passcode teachers type once per device)
     uv run video_index/prep_build.py --grade "Grade 2" --ai-weeks 11-15
+    uv run video_index/prep_build.py --grade "Grade 2" --redo 13   (ask Claude again for week 13 only)
 """
 import argparse
 import base64
@@ -232,7 +233,8 @@ def match_book_pages(books: list[dict], lessons: list[int], printed: list[int],
     return out
 
 
-def build_grade(name: str, portal: dict, dates: dict, ai_weeks: set[int], key: bytes) -> dict | None:
+def build_grade(name: str, portal: dict, dates: dict, ai_weeks: set[int], key: bytes,
+                redo: set[int] = frozenset()) -> dict | None:
     g = portal["grades"].get(name) or {}
     if not g.get("handbook"):
         print(f"{name}: no handbook yet, skipped")
@@ -261,7 +263,8 @@ def build_grade(name: str, portal: dict, dates: dict, ai_weeks: set[int], key: b
         res = None
         if week in ai_weeks:
             res = ai.read_week(CLAUDE_CACHE, name, week, week_pdf(pdf, pages["section"]),
-                               key=f"{pdf_hash}|{pages['section']}", books=books_desc)
+                               key=f"{pdf_hash}|{pages['section']}", books=books_desc,
+                               refresh=week in redo)
             if "error" in res:
                 print(f"  {name} week {week}: {res['error']}", file=sys.stderr)
                 res = None
@@ -316,6 +319,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Build the class-prep site.")
     ap.add_argument("--grade", action="append", help="Only these grades (default: all)")
     ap.add_argument("--ai-weeks", default="", help='Weeks to ask Claude about, e.g. "11-15" or "all"')
+    ap.add_argument("--redo", default="", help='Weeks whose saved Claude answer is replaced by a new one, '
+                    'e.g. "13" or "12-14" (the other weeks keep their saved answers)')
     args = ap.parse_args()
 
     passcode = os.environ.get("STA_PASSCODE")
@@ -335,12 +340,23 @@ def main() -> None:
             if f.is_file():
                 (OUT / f.name).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(f, OUT / f.name)
+        # Browsers keep app.js/app.css for a while: a version in the link makes them load a new build at once.
+        index = OUT / "index.html"
+        html = index.read_text(encoding="utf-8")
+        for name in ("app.js", "app.css"):
+            v = hashlib.sha256((SITE_SRC / name).read_bytes()).hexdigest()[:10]
+            html = html.replace(f'"{name}"', f'"{name}?v={v}"')
+        index.write_text(html, encoding="utf-8")
 
     wanted = args.grade or ALL_GRADES
-    ai_weeks = set(range(1, 40)) if args.ai_weeks == "all" else parse_range(args.ai_weeks)
+    redo = parse_range(args.redo)
+    # With --redo, every other week still gets its saved answer, so its lists stay on the site.
+    ai_weeks = set(range(1, 40)) if args.ai_weeks == "all" or (redo and not args.ai_weeks) \
+        else parse_range(args.ai_weeks)
+    ai_weeks |= redo
     grades = {g["id"]: g for g in old.get("grades", []) if g.get("ready")}
     for name in sorted(wanted, key=grade_order):
-        info = build_grade(name, portal, dates, ai_weeks, key)
+        info = build_grade(name, portal, dates, ai_weeks, key, redo)
         if info:
             grades[info["id"]] = {**info, "ready": True}
     listed = []

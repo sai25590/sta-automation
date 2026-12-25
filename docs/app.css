@@ -268,3 +268,7 @@ a.btn { text-decoration: none; color: inherit; display: inline-flex; align-items
 .testcard.makeup { border-style: dashed; }
 .testcard .note { margin: 6px 0 10px; padding: 10px 12px; border-radius: 10px; background: var(--gold-soft); line-height: 1.45; }
 .tag.makeup { background: var(--gold-soft); color: inherit; border: 1px dashed var(--test); }
+#shareHw svg { width: 16px; height: 16px; margin-right: 6px; }
+#assignCard .btns { flex-wrap: nowrap; }
+#shareHw { display: inline-flex; align-items: center; white-space: nowrap; }
+#assignCard .hrow { flex-wrap: wrap; row-gap: 8px; }
