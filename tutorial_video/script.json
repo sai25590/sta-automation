@@ -1,12 +1,12 @@
 [
- {"id": "intro", "step": "", "text": "Getting ready for Tamil class? Class Prep puts the whole week on one screen.", "after": 1.3},
- {"id": "unlock", "step": "Unlock", "text": "Open the site and type the teachers' passcode. Leave Remember ticked, and this device won't ask again.", "after": 1.3},
- {"id": "week", "step": "Pick your grade and week", "text": "Choose your grade at the top. It opens on your next class. To see another week, use the arrows or tap a date. A blue dot means an online class, and a red badge means a test.", "after": 1.3},
- {"id": "check", "step": "Check and teach", "text": "Start on the left. Check is last week's homework, due today. Teach is this week's classwork. Tick things off as you go. Your ticks stay on this device.", "after": 1.3},
- {"id": "assign", "step": "Assign homework", "text": "Assign is the new homework. Press Copy message, then paste it into Google Classroom or WhatsApp for parents.", "after": 1.3},
- {"id": "pages", "step": "Videos and pages", "text": "On the right are the week's videos, which open on Vimeo. Next come the textbook pages, and the original handbook pages. Tap any page to see it full size.", "after": 1.3},
- {"id": "tests", "step": "Tests", "text": "Two weeks before a test, its model paper appears, ready to download or print. The class after the test is the only make-up day.", "after": 1.3},
- {"id": "search", "step": "Search", "text": "In a hurry? Press slash, and search for a week, a month, a page, or a word like animals.", "after": 1.3},
- {"id": "phone", "step": "On your phone", "text": "It works on your phone too. Just swipe to change weeks.", "after": 1.3},
+ {"id": "intro", "step": "", "text": "Getting ready for Tamil class? Class Prep puts the whole week on one screen.", "after": 1.0},
+ {"id": "unlock", "step": "Unlock", "text": "Open the site and type the teachers' passcode. Leave Remember ticked, and this device won't ask again.", "after": 1.0},
+ {"id": "week", "step": "Pick your grade and week", "text": "Choose your grade at the top. It opens on your next class. To see another week, use the arrows or tap a date. A blue dot means an online class, and a red badge means a test.", "after": 1.0},
+ {"id": "check", "step": "Check and teach", "text": "Start on the left. Check is last week's homework, due today. Teach is this week's classwork. Tick things off as you go. Your ticks stay on this device.", "after": 1.0},
+ {"id": "assign", "step": "Assign homework", "text": "Assign is the new homework. Press Share to send it to parents on WhatsApp, or Copy to paste it into Google Classroom.", "after": 1.0},
+ {"id": "pages", "step": "Videos and pages", "text": "On the right are the week's videos, which open on Vimeo. Below are the textbook pages, only the ones this week's lesson uses. Then come the original handbook pages. Tap any page to see it full size.", "after": 1.0},
+ {"id": "tests", "step": "Tests", "text": "Two weeks before a test, its model paper appears, ready to download or print. The class after the test is the only make-up day.", "after": 1.0},
+ {"id": "search", "step": "Search", "text": "In a hurry? Press slash, and search for a week, a month, a page, or a word like animals.", "after": 1.0},
+ {"id": "phone", "step": "On your phone", "text": "It works on your phone too. Just swipe to change weeks.", "after": 1.0},
  {"id": "end", "step": "", "text": "One last thing. Claude writes the checklists from the handbook, so if something looks off, trust the handbook page. Have a great class!", "after": 2.2}
 ]
