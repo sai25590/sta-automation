@@ -120,12 +120,30 @@ function renderStrip() {
   cur?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
 }
 
-function itemsHtml(list, slot, checks = true) {
+// Conversation topics (Grade 3): the handbook lists sample topics but ties none to a week, so the teacher
+// picks one. The pick is kept on this device and goes into the homework message.
+const topicSlot = w => `prep:${S.gid}:${w.week}:topic`;
+const topicOf = w => (G().topics || [])[store.get(topicSlot(w)) - 1];   // saved as the handbook's number, from 1
+const isConversation = it => /^conversation/i.test(it.title);
+const topicItem = w => G().topics?.length ? (w.ai?.homework || []).findIndex(isConversation) : -1;
+const topicText = t => `<span class="t" lang="ta">${esc(t.ta)}</span><span class="d">${esc(t.en)}</span>`;
+function topicPicker(w) {
+  const cur = topicOf(w), used = new Map();
+  G().weeks.forEach(x => { const t = x !== w && topicItem(x) >= 0 && topicOf(x); if (t) used.set(t, [...(used.get(t) || []), x.week]); });
+  return `<div class="topic">${cur ? `<div class="picked"><b>Topic</b>${topicText(cur)}</div>` : ""}
+    <details><summary class="btn small">${cur ? "Change topic" : "Choose a topic"}</summary>
+      <p class="d">Sample topics from the handbook. Your choice is added to the homework message and saved on this device only.</p>
+      <ol>${G().topics.map((t, i) => `<li><button data-topic="${i + 1}" aria-pressed="${t === cur}">
+        <span class="n">${i + 1}</span><span><b>${esc(t.en)}</b><span class="t" lang="ta">${esc(t.ta)}</span>${used.has(t) ? `<em>Used in week ${used.get(t).join(", ")}</em>` : ""}</span></button></li>`).join("")}</ol>
+    </details>${cur ? `<button class="btn small ghost" data-topic="">Remove</button>` : ""}</div>`;
+}
+
+function itemsHtml(list, slot, checks = true, extra = () => "") {
   return `<ul class="items">${list.map((it, i) => {
     const done = checks && store.get(`${slot}:${i}`) === "1";
     return `<li class="${done ? "done" : ""}">
       ${checks ? `<input type="checkbox" data-slot="${slot}:${i}" ${done ? "checked" : ""} aria-label="Done: ${esc(it.title)}">` : `<span class="muted">${i + 1}.</span>`}
-      <div><b>${esc(it.title)}</b><span class="d">${esc(it.details)}</span>${it.tamil ? `<span class="t" lang="ta">${esc(it.tamil)}</span>` : ""}</div></li>`;
+      <div><b>${esc(it.title)}</b><span class="d">${esc(it.details)}</span>${it.tamil ? `<span class="t" lang="ta">${esc(it.tamil)}</span>` : ""}${extra(i)}</div></li>`;
   }).join("")}</ul>`;
 }
 function progressHtml(list, slot) {
@@ -133,6 +151,14 @@ function progressHtml(list, slot) {
   return `<div class="progress" aria-label="${n} of ${list.length} done"><span style="width:${list.length ? 100 * n / list.length : 0}%"></span></div>`;
 }
 const noAi = `<p class="muted">The checklist for this week isn't ready yet. Open the handbook pages on the right.</p>`;
+
+function renderAssign() {
+  const w = W(), nextW = G().weeks[S.wi + 1];
+  $("#assignCard").innerHTML = `<div class="hrow"><h2>Assign <span class="muted">${nextW ? `homework for ${nextW.date ? "next class, " + esc(nextW.date) : "next class"}` : "homework"}</span></h2>
+      ${w.ai?.homework.length ? `<span class="btns">${CAN_SHARE ? `<button class="btn small primary" id="shareHw">${SHARE_ICON}Share</button>` : ""}<button class="btn small" id="copyHw">Copy${CAN_SHARE ? "" : " message"}</button></span>` : ""}</div>` +
+    (!w.ai ? noAi : w.ai.homework.length ? itemsHtml(w.ai.homework, "", false, i => i === topicItem(w) ? topicPicker(w) : "")
+      : `<p class="muted">No homework: ${nextW ? "nothing new this week" : "this is the last class of the year"}.</p>`);
+}
 
 function render() {
   const g = G(), w = W(), nx = nextIdx(g), prev = g.weeks[S.wi - 1];
@@ -173,14 +199,10 @@ function render() {
   $("#gradeCard").innerHTML = `<h2>Check <span class="muted">homework due today</span></h2>` + (!prev
     ? `<p class="muted">Week 1: no homework is due yet.</p>`
     : `<p class="sub">From week ${prev.week}${prev.date ? " (" + esc(prev.date) + ")" : ""}.</p>` +
-      (prev.ai ? progressHtml(prev.ai.homework, gslot) + itemsHtml(prev.ai.homework, gslot) : noAi));
+      (prev.ai ? progressHtml(prev.ai.homework, gslot) + itemsHtml(prev.ai.homework, gslot, true,
+        i => i === topicItem(prev) && topicOf(prev) ? `<div class="topic"><div class="picked"><b>Topic</b>${topicText(topicOf(prev))}</div></div>` : "") : noAi));
 
-  // Assign
-  const nextW = g.weeks[S.wi + 1];
-  $("#assignCard").innerHTML = `<div class="hrow"><h2>Assign <span class="muted">${nextW ? `homework for ${nextW.date ? "next class, " + esc(nextW.date) : "next class"}` : "homework"}</span></h2>
-      ${w.ai?.homework.length ? `<span class="btns">${CAN_SHARE ? `<button class="btn small primary" id="shareHw">${SHARE_ICON}Share</button>` : ""}<button class="btn small" id="copyHw">Copy${CAN_SHARE ? "" : " message"}</button></span>` : ""}</div>` +
-    (!w.ai ? noAi : w.ai.homework.length ? itemsHtml(w.ai.homework, "", false)
-      : `<p class="muted">No homework: ${nextW ? "nothing new this week" : "this is the last class of the year"}.</p>`);
+  renderAssign();
 
   // Tests: the model question paper from two weeks before, and the make-up class after
   $("#testCards").innerHTML = tws.map((t, ti) => {
@@ -248,7 +270,10 @@ async function switchGrade(gid, weekNo) {
 function homeworkMessage() {
   const g = G(), w = W(), nextW = g.weeks[S.wi + 1];
   const lines = [`${g.short} Tamil homework, week ${w.week}${nextW?.date ? ` (due ${nextW.date})` : ""}:`, ""];
-  w.ai.homework.forEach((h, i) => lines.push(`${i + 1}. ${h.title}: ${h.details}${h.tamil ? `\n   ${h.tamil}` : ""}`));
+  w.ai.homework.forEach((h, i) => {
+    const t = i === topicItem(w) && topicOf(w);
+    lines.push(`${i + 1}. ${h.title}: ${h.details}${h.tamil ? `\n   ${h.tamil}` : ""}${t ? `\n   Topic: ${t.en}\n   ${t.ta.replace(/\n/g, "\n   ")}` : ""}`);
+  });
   const vids = w.videos.filter(v => v.url);
   if (vids.length) lines.push("", "Video:", ...vids.map(v => `${v.title}: ${v.url}`));
   return lines.join("\n");
@@ -413,8 +438,14 @@ function bind() {
     const bar = card.querySelector(".progress span"); if (bar) bar.style.width = 100 * boxes.filter(b => b.checked).length / boxes.length + "%";
   });
   $("#main").addEventListener("click", e => {
-    const t = e.target.closest("[data-book],[data-hb],[data-paper],[data-open],#copyHw,#shareHw"); if (!t) return;
+    const t = e.target.closest("[data-book],[data-hb],[data-paper],[data-open],[data-topic],#copyHw,#shareHw"); if (!t) return;
     const w = W();
+    if (t.dataset.topic != null) {
+      store.set(topicSlot(w), t.dataset.topic || null); renderAssign();
+      $("#assignCard .topic summary")?.focus({ preventScroll: true });
+      $("#assignCard .topic")?.scrollIntoView({ block: "nearest" });
+      return;
+    }
     if (t.dataset.t != null) {   // a test's paper
       V.test = testsFor(w)[+t.dataset.t]; const tp = V.test?.paper;
       if (t.dataset.paper) return openViewer("paper", tp.pages, t.dataset.paper);

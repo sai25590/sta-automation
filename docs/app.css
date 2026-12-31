@@ -272,3 +272,21 @@ a.btn { text-decoration: none; color: inherit; display: inline-flex; align-items
 #assignCard .btns { flex-wrap: nowrap; }
 #shareHw { display: inline-flex; align-items: center; white-space: nowrap; }
 #assignCard .hrow { flex-wrap: wrap; row-gap: 8px; }
+/* ---------- conversation topic ---------- */
+.topic { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: flex-start; }
+.topic .picked { flex: 1 0 100%; padding: 10px 12px; border-radius: 10px; background: var(--gold-soft); }
+.topic .picked .t { margin-top: 0; }
+.topic .t { white-space: pre-line; }
+.topic summary { display: inline-flex; align-items: center; cursor: pointer; list-style: none; }
+.topic summary::-webkit-details-marker { display: none; }
+.topic details[open] { flex: 1 0 100%; }
+.topic details p { margin: 8px 0; }
+.topic ol { list-style: none; margin: 0; padding: 4px; max-height: 380px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px;
+            background: var(--card); }
+.items .topic ol li { display: block; padding: 0; }
+.topic ol button { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 8px; width: 100%; padding: 10px 8px; min-height: 44px;
+                   text-align: left; border: 0; border-radius: 8px; background: transparent; }
+.topic ol button:hover, .topic ol button[aria-pressed=true] { background: var(--gold-soft); }
+.topic ol .n { color: var(--muted); }
+.topic ol .t { font-size: 15px; font-weight: 400; margin-top: 2px; }
+.topic ol em { display: block; font-size: 13px; font-style: normal; font-weight: 600; color: var(--test); }

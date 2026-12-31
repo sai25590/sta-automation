@@ -39,6 +39,9 @@ SITE_SRC = ROOT / "prep_site"
 OUT = ROOT / "docs"
 TEXTBOOK_DIR = DATA_DIR / "textbook"     # {book-id}.json: {"base", "title", "pages", "index": [...]}, {book-id}/n.jpg
 CLAUDE_CACHE = DATA_DIR / "claude_cache.json"
+# {grade: [{"en", "ta"}]}: the sample conversation topics at the back of a handbook, in its order.
+# Handbook text, so it stays out of git (data/) and reaches the site only encrypted.
+TOPICS_FILE = DATA_DIR / "conversation_topics.json"
 BOOKS_FILE = Path(__file__).parent / "textbooks.json"
 ALL_GRADES = ["Kindergarten", "Grade 2", "Grade 3"]
 
@@ -301,7 +304,10 @@ def build_grade(name: str, portal: dict, dates: dict, ai_weeks: set[int], key: b
                           for t in tests if t["week"] == w["week"]), None)
     print(f"{name}: {len(weeks)} weeks, rendering {len(needed)} handbook pages...")
     render_pages(pdf, needed, key, OUT / "data" / gid)
-    data = {"id": gid, "name": name, "short": short_name(name), "weeks": weeks, "tests": tests,
+    topics = json.loads(TOPICS_FILE.read_text(encoding="utf-8")).get(name, []) if TOPICS_FILE.exists() else []
+    if gid == "g3" and not topics:
+        print(f"  {name}: no conversation topics ({TOPICS_FILE.name} is missing), so no topic picker", file=sys.stderr)
+    data = {"id": gid, "name": name, "short": short_name(name), "weeks": weeks, "tests": tests, "topics": topics,
             "books": [{"title": b["title"], "short": b["short"], "base": b["base"], "pages": b["pages"],
                        "toc": [{"page": p["page"], "printed": p["printed_page"], "lessons": p["lessons"],
                                 "exercises": p["exercises"], "title": p["title"]} for p in b["index"]]}

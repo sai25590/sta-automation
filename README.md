@@ -65,7 +65,8 @@ What each week shows:
 
 - **Teach**: the week's classwork as a checklist.
 - **Check**: last week's homework, which is due today.
-- **Assign**: this week's homework, with a *Copy message* button for parents.
+- **Assign**: this week's homework, with a *Copy message* button for parents. In Grade 3 the teacher can choose one of the
+  handbook's 30 sample conversation topics, which is added to the message (saved on that device only).
 - **Videos**, **textbook pages** (from the school's online textbook) and the **original handbook pages**.
 - **Monthly tests** (Grade 2 and up) and the **final exam** (every grade): from two weeks before each test, its model question paper or project brief, to view, download or print. Test N is on week 4×N, and the final exam on the last class (week 31; the handbook's week 32, which has no class, is left out). The class after a test is its only make-up day (with a different paper), and the site says so.
 
@@ -91,6 +92,8 @@ git add docs && git commit -m "Update prep site" && git push
   keeps every other week's saved answer, about $0.05–0.10 a week:
   `STA_PASSCODE="the passcode" uv run video_index/prep_build.py --grade "Grade 2" --redo 13`
   (`--redo 12-14` for several weeks).
+- The conversation topics are in `data/conversation_topics.json` (typed from the handbook, pages 127–129 for Grade 3).
+  It isn't in git because the repo is public; without it the build leaves the topic picker out.
 - The salt is kept between builds, so a device that remembers the passcode keeps working. Changing
   the passcode means every teacher types the new one.
 - Model question papers come from `--refresh` (teacher view: Student Resources > Model Question Paper; parent view: Curriculum Resources). They are samples, so they are published unencrypted in `docs/papers/`.
